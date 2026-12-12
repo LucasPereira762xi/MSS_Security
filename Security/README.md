@@ -44,7 +44,80 @@ O menu **Magento Security Suite** apresenta **Security Overview**, **Notificatio
 
 O Overview reúne indicadores reais de implementações de `MSS\Security\Api\IndicatorProviderInterface`. Um módulo filho registra seu provedor no argumento `providers` de `MSS\Security\Model\OverviewData` via DI adminhtml, usando o nome do módulo como chave. Cada indicador contém `label` e `value` em texto simples. Sem provedores, aparece o estado vazio. O Score permanece oculto até existir fonte de dados e metodologia aprovadas, mesmo que a flag esteja ligada; não há nota fictícia.
 
-Módulos filhos publicam registros por `MSS\Security\Api\RecordPublisherInterface`: `publishEvent($source, $type, $description, $severity)` e `publishNotification($source, $title, $message, $severity)`. Severidade aceita `info`, `warning` ou `critical`. Os campos são obrigatórios, limitados e rejeitam HTML e controles. Não envie credenciais, tokens ou payloads sensíveis. O MSS mantém `mss_security_event` e `mss_security_notification` e lista 20 itens por página; eventos podem ser filtrados por origem, severidade e datas UTC. Nenhum dado de exemplo é persistido em produção.
+## Publicação de registros
+
+Módulos filhos injetam apenas `MSS\Security\Api\RecordPublisherInterface`. Não é preciso registrar um provider, obter sessão Admin, validar a licença ou chamar serviço remoto. A preferência DI existente aponta para `RecordRepository`. A API funciona em frontend, adminhtml, REST, CLI e cron:
+
+```php
+public function __construct(\MSS\Security\Api\RecordPublisherInterface $records)
+{
+    $this->records = $records;
+}
+
+$eventId = $this->records->publishEvent(
+    'MSS_XssProtection', 'xss.attempt_detected',
+    'Malicious request detected and blocked.', 'critical',
+    ['actor_type' => 'guest', 'request_path' => '/rest/V1/guest-carts',
+     'request_method' => 'POST', 'action' => 'blocked',
+     'metadata' => ['attack_type' => 'xss', 'rule_id' => 'XSS_001']]
+);
+
+$notificationId = $this->records->publishNotification(
+    'MSS_XssProtection', 'Possible XSS attack',
+    'A malicious request was detected and blocked.', 'critical',
+    ['code' => 'xss.attack_alert', 'event_id' => $eventId,
+     'action_required' => true, 'action_label' => 'Investigate events',
+     'action_route' => 'mss_security/events/index',
+     'action_resource' => 'MSS_Security::events',
+     'deduplication_key' => 'xss_attack_alert']
+);
+```
+
+`event_id` deve ser omitido quando `$eventId` for `null`. Os quatro argumentos posicionais antigos continuam válidos; o quinto, `$context = []`, é opcional. Ambos os métodos retornam o ID positivo do registro. Em falha operacional de escrita, retornam `null` e registram apenas diagnóstico técnico no logger. Dados inválidos geram `InvalidArgumentException` antes de gravar. A interface mudou de `void` para `?int`: implementações e mocks antigos precisam ser atualizados.
+
+Eventos e notificações ficam em `mss_security_event` e `mss_security_notification`, sem criação automática cruzada. Eventos registram fatos técnicos e são imutáveis no Admin. Notificações comunicam algo ao administrador e podem existir sem evento. Severidades aceitas: `info`, `warning`, `critical`; nenhuma é inferida. `source` identifica o módulo produtor, preferencialmente no formato Magento (`MSS_XssProtection`), mantendo origens legadas válidas. `type` e `code` devem ser identificadores técnicos estáveis, preferencialmente `domain.action`.
+
+### Contexto de evento
+
+| Chave | Tipo e limite | Padrão |
+| --- | --- | --- |
+| `ip_address` | IPv4/IPv6 válido, até 45 bytes | `null` |
+| `actor_type` | `admin`, `customer`, `guest`, `system` ou `integration` | `null` |
+| `actor_id` | inteiro positivo | `null` |
+| `target_type`, `target_id` | texto até 100 e 128 bytes | `null` |
+| `store_id` | inteiro ≥ 0; `0` difere de `null` | `null` |
+| `request_path` | path HTTP sem query ou fragmento, até 1024 bytes | `null` |
+| `request_method` | método HTTP em maiúsculas, até 16 letras | `null` |
+| `action` | texto até 100 bytes | `null` |
+| `correlation_id` | texto até 128 bytes | `null` |
+| `metadata` | mapa JSON até 16 KiB e profundidade 8 | `null` |
+| `occurred_at` | UTC `Y-m-d H:i:s` | mesmo valor de `created_at` na publicação |
+
+Obrigatórios: `source` e `type` até 100 bytes, `description` até 2000 bytes e `severity`. `entity_id` e `created_at` são gerados pelo núcleo; o produtor não os envia.
+
+### Contexto de notificação
+
+| Chave | Tipo e limite | Padrão |
+| --- | --- | --- |
+| `code` | texto até 100 bytes | `null` |
+| `event_id` | ID positivo de evento existente | `null` |
+| `action_required` | booleano | `false` |
+| `action_label`, `action_route`, `action_resource` | texto até 100, 255 e 255 bytes | todos `null` |
+| `action_params` | mapa de escalares, JSON até 2 KiB | `{}` |
+| `deduplication_key` | texto até 128 bytes | `null` |
+| `store_id` | inteiro ≥ 0 | `null` |
+| `expires_at` | UTC `Y-m-d H:i:s`, futuro | `null` |
+| `metadata` | mapa JSON até 16 KiB e profundidade 8 | `null` |
+
+Obrigatórios: `source` até 100 bytes, `title` até 255 bytes, `message` até 2000 bytes e `severity`. `action_label`, `action_route` e `action_resource` devem ser fornecidos juntos. `action_params` exige rota. A rota é interna (`frontName/controller/action`) e o link é construído no Admin somente para quem possui a ACL; o controller de destino mantém sua própria autorização. Ações de mutação continuam exigindo POST e form key. `is_read` inicia falso, `occurrences` inicia em 1, e os horários de criação/atualização são UTC.
+
+Com `deduplication_key`, a identidade combina `source`, `store_id` (inclusive distinção entre `null` e `0`) e chave. Uma nova ocorrência ativa preserva ID e criação, aumenta `occurrences`, atualiza os demais campos e mantém a maior severidade. Após leitura ou expiração, uma nova publicação cria outro registro e preserva o histórico. Sem chave, cada chamada cria uma linha. O índice único nullable e o upsert do banco fazem a atualização atômica. `markRead()` libera a chave e a expiração não aparece como alerta ativo.
+
+A validação rejeita chaves desconhecidas, HTML/controles em texto, JSON inválido, objetos PHP e chaves sensíveis conhecidas em mapas aninhados. O produtor ainda é responsável por **não enviar segredos em texto livre**: senhas, tokens, cookies, chaves de API, dados de cartão, headers de autorização e payloads brutos não pertencem ao contexto. Todos os dados são escapados no Admin. Nenhum contexto original ou mensagem SQL é gravado no logger.
+
+A publicação usa a conexão Magento do chamador. Se ela estiver em uma transação aberta, um rollback do chamador também desfaz o registro; não existe durabilidade independente. Publique após o commit quando essa durabilidade for necessária. Se a própria transação estiver comprometida por uma falha do banco, o retorno `null` não a recupera.
+
+A configuração global `mss_security/general/event_retention_days` aceita 1 a 3650 dias e tem padrão 90. O cron diário `mss_security_purge_events` remove eventos anteriores ao cutoff UTC em até dez lotes de 1000 IDs; notificações relacionadas permanecem com `event_id = null`. As centrais mantêm 20 itens por página, ACLs e filtro de eventos por origem, tipo, severidade e datas UTC. Nenhum dado de exemplo é persistido em produção.
 
 ## Verificação local
 

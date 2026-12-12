@@ -7,6 +7,7 @@ $listing = $block->listing();
     <div class="mss-center-head"><span class="mss-kicker">MSS / Activity</span><h2 id="mss-events-title"><?= $block->escapeHtml(__('Security Events')) ?></h2><p><?= $block->escapeHtml(__('Events published by security modules.')) ?></p></div>
     <form method="get" action="<?= $block->escapeUrl($block->getUrl('mss_security/events/index')) ?>" class="mss-filters">
         <label><?= $block->escapeHtml(__('Source')) ?><input type="text" name="source" maxlength="100" value="<?= $block->escapeHtmlAttr($filters['source']) ?>"></label>
+        <label><?= $block->escapeHtml(__('Type')) ?><input type="text" name="type" maxlength="100" value="<?= $block->escapeHtmlAttr($filters['type']) ?>"></label>
         <label><?= $block->escapeHtml(__('Severity')) ?><select name="severity"><option value=""><?= $block->escapeHtml(__('All')) ?></option><?php foreach (['info', 'warning', 'critical'] as $severity): ?><option value="<?= $block->escapeHtmlAttr($severity) ?>" <?= $filters['severity'] === $severity ? 'selected' : '' ?>><?= $block->escapeHtml(ucfirst($severity)) ?></option><?php endforeach; ?></select></label>
         <label><?= $block->escapeHtml(__('From')) ?><input type="date" name="from" value="<?= $block->escapeHtmlAttr($filters['from']) ?>"></label>
         <label><?= $block->escapeHtml(__('To')) ?><input type="date" name="to" value="<?= $block->escapeHtmlAttr($filters['to']) ?>"></label>
@@ -16,7 +17,20 @@ $listing = $block->listing();
         <div class="mss-empty"><?= $block->escapeHtml(__('No security events match the selected filters.')) ?></div>
     <?php else: ?>
         <div class="mss-table-wrap"><table class="mss-table"><thead><tr><th><?= $block->escapeHtml(__('Date (UTC)')) ?></th><th><?= $block->escapeHtml(__('Source')) ?></th><th><?= $block->escapeHtml(__('Type')) ?></th><th><?= $block->escapeHtml(__('Description')) ?></th><th><?= $block->escapeHtml(__('Severity')) ?></th></tr></thead><tbody>
-        <?php foreach ($listing['items'] as $item): ?><tr><td><?= $block->escapeHtml($item['created_at']) ?></td><td><?= $block->escapeHtml($item['source']) ?></td><td><?= $block->escapeHtml($item['type']) ?></td><td><?= $block->escapeHtml($item['description']) ?></td><td class="<?= $item['severity'] === 'critical' ? 'mss-severity--critical' : '' ?>"><?= $block->escapeHtml(ucfirst($item['severity'])) ?></td></tr><?php endforeach; ?>
+        <?php foreach ($listing['items'] as $item): ?>
+            <tr><td><?= $block->escapeHtml($item['created_at']) ?></td><td><?= $block->escapeHtml($item['source']) ?></td><td><?= $block->escapeHtml($item['type']) ?></td><td><?= $block->escapeHtml($item['description']) ?>
+                <?php $details = array_filter([
+                    'Occurred (UTC)' => $item['occurred_at'] ?? null,
+                    'Action' => $item['action'] ?? null,
+                    'IP' => $item['ip_address'] ?? null,
+                    'Actor' => $item['actor_type'] ?? null,
+                    'Target' => isset($item['target_type'], $item['target_id']) ? $item['target_type'] . ': ' . $item['target_id'] : null,
+                    'Correlation' => $item['correlation_id'] ?? null,
+                    'Metadata' => $item['metadata'] ?? null,
+                ], static fn ($value) => $value !== null && $value !== ''); ?>
+                <?php if ($details): ?><details class="mss-record-details"><summary><?= $block->escapeHtml(__('Details')) ?></summary><?php foreach ($details as $label => $value): ?><div><strong><?= $block->escapeHtml(__($label)) ?>:</strong> <?= $block->escapeHtml($value) ?></div><?php endforeach; ?></details><?php endif; ?>
+            </td><td class="<?= $item['severity'] === 'critical' ? 'mss-severity--critical' : '' ?>"><?= $block->escapeHtml(ucfirst($item['severity'])) ?></td></tr>
+        <?php endforeach; ?>
         </tbody></table></div>
         <nav class="mss-pages" aria-label="<?= $block->escapeHtmlAttr(__('Event pages')) ?>">
             <?php if ($listing['page'] > 1): ?><a href="<?= $block->escapeUrl($block->pageUrl($listing['page'] - 1)) ?>"><?= $block->escapeHtml(__('Previous')) ?></a><?php endif; ?>
