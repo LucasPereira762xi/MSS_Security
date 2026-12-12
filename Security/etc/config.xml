@@ -6,6 +6,7 @@
             <general>
                 <overview_enabled>1</overview_enabled>
                 <score_enabled>0</score_enabled>
+                <event_retention_days>90</event_retention_days>
             </general>
         </mss_security>
     </default>

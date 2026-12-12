@@ -5,5 +5,8 @@
         <job name="mss_security_license_revalidate" instance="MSS\Security\Cron\Revalidate" method="execute">
             <schedule>0 3 * * *</schedule>
         </job>
+        <job name="mss_security_purge_events" instance="MSS\Security\Cron\PurgeEvents" method="execute">
+            <schedule>20 4 * * *</schedule>
+        </job>
     </group>
 </config>

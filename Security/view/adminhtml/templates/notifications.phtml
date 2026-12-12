@@ -9,7 +9,12 @@ $listing = $block->listing();
     <?php else: ?>
         <div class="mss-table-wrap"><table class="mss-table"><thead><tr><th><?= $block->escapeHtml(__('Date (UTC)')) ?></th><th><?= $block->escapeHtml(__('Source')) ?></th><th><?= $block->escapeHtml(__('Title and message')) ?></th><th><?= $block->escapeHtml(__('Severity')) ?></th><th><?= $block->escapeHtml(__('State')) ?></th><th><?= $block->escapeHtml(__('Action')) ?></th></tr></thead><tbody>
         <?php foreach ($listing['items'] as $item): ?>
-            <tr><td><?= $block->escapeHtml($item['created_at']) ?></td><td><?= $block->escapeHtml($item['source']) ?></td><td><strong><?= $block->escapeHtml($item['title']) ?></strong><p><?= $block->escapeHtml($item['message']) ?></p></td><td class="<?= $item['severity'] === 'critical' ? 'mss-severity--critical' : '' ?>"><?= $block->escapeHtml(ucfirst($item['severity'])) ?></td><td><?= $block->escapeHtml($item['is_read'] ? __('Read') : __('Unread')) ?></td><td>
+            <?php $expired = !empty($item['expires_at']) && $item['expires_at'] <= gmdate('Y-m-d H:i:s'); $actionUrl = $block->actionUrl($item); ?>
+            <tr><td><?= $block->escapeHtml($item['created_at']) ?></td><td><?= $block->escapeHtml($item['source']) ?></td><td><strong><?= $block->escapeHtml($item['title']) ?></strong><p><?= $block->escapeHtml($item['message']) ?></p>
+                <?php if (($item['occurrences'] ?? 1) > 1): ?><small><?= $block->escapeHtml(__('Occurrences: %1', $item['occurrences'])) ?></small><?php endif; ?>
+                <?php if (!empty($item['action_required'])): ?><small><?= $block->escapeHtml(__('Action required')) ?></small><?php endif; ?>
+            </td><td class="<?= $item['severity'] === 'critical' ? 'mss-severity--critical' : '' ?>"><?= $block->escapeHtml(ucfirst($item['severity'])) ?></td><td><?= $block->escapeHtml($item['is_read'] ? __('Read') : ($expired ? __('Expired') : __('Unread'))) ?></td><td>
+                <?php if ($actionUrl !== null): ?><a href="<?= $block->escapeUrl($actionUrl) ?>"><?= $block->escapeHtml($item['action_label']) ?></a><?php endif; ?>
                 <?php if (!$item['is_read']): ?><form action="<?= $block->escapeUrl($block->getUrl('mss_security/notifications/read')) ?>" method="post"><input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->getFormKey()) ?>"><input type="hidden" name="id" value="<?= $block->escapeHtmlAttr($item['entity_id']) ?>"><button type="submit" class="action-default"><?= $block->escapeHtml(__('Mark read')) ?></button></form><?php endif; ?>
             </td></tr>
         <?php endforeach; ?>

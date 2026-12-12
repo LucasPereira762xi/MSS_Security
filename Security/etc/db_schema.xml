@@ -7,7 +7,21 @@
         <column xsi:type="text" name="description" nullable="false" comment="Description"/>
         <column xsi:type="varchar" name="severity" length="16" nullable="false" comment="Severity"/>
         <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false" comment="Created At"/>
+        <column xsi:type="varchar" name="ip_address" length="45" nullable="true" comment="IP Address"/>
+        <column xsi:type="varchar" name="actor_type" length="16" nullable="true" comment="Actor Type"/>
+        <column xsi:type="int" name="actor_id" unsigned="true" nullable="true" comment="Actor ID"/>
+        <column xsi:type="varchar" name="target_type" length="100" nullable="true" comment="Target Type"/>
+        <column xsi:type="varchar" name="target_id" length="128" nullable="true" comment="Target ID"/>
+        <column xsi:type="int" name="store_id" unsigned="true" nullable="true" comment="Store ID"/>
+        <column xsi:type="varchar" name="request_path" length="1024" nullable="true" comment="Request Path"/>
+        <column xsi:type="varchar" name="request_method" length="16" nullable="true" comment="Request Method"/>
+        <column xsi:type="varchar" name="action" length="100" nullable="true" comment="Action"/>
+        <column xsi:type="varchar" name="correlation_id" length="128" nullable="true" comment="Correlation ID"/>
+        <column xsi:type="text" name="metadata" nullable="true" comment="Metadata JSON"/>
+        <column xsi:type="datetime" name="occurred_at" nullable="true" on_update="false" comment="Occurred At UTC"/>
         <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+        <index referenceId="MSS_EVENT_TYPE" indexType="btree"><column name="type"/></index>
+        <index referenceId="MSS_EVENT_CORRELATION" indexType="btree"><column name="correlation_id"/></index>
         <index referenceId="MSS_EVENT_CREATED" indexType="btree"><column name="created_at"/></index>
         <index referenceId="MSS_EVENT_FILTERS" indexType="btree"><column name="source"/><column name="severity"/><column name="created_at"/></index>
     </table>
@@ -19,7 +33,24 @@
         <column xsi:type="varchar" name="severity" length="16" nullable="false" comment="Severity"/>
         <column xsi:type="smallint" name="is_read" unsigned="true" nullable="false" default="0" comment="Read"/>
         <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false" comment="Created At"/>
+        <column xsi:type="varchar" name="code" length="100" nullable="true" comment="Code"/>
+        <column xsi:type="int" name="event_id" unsigned="true" nullable="true" comment="Related Event ID"/>
+        <column xsi:type="smallint" name="action_required" unsigned="true" nullable="false" default="0" comment="Action Required"/>
+        <column xsi:type="varchar" name="action_label" length="100" nullable="true" comment="Action Label"/>
+        <column xsi:type="varchar" name="action_route" length="255" nullable="true" comment="Action Route"/>
+        <column xsi:type="text" name="action_params" nullable="true" comment="Action Parameters JSON"/>
+        <column xsi:type="varchar" name="action_resource" length="255" nullable="true" comment="Action ACL Resource"/>
+        <column xsi:type="varchar" name="deduplication_key" length="128" nullable="true" comment="Deduplication Key"/>
+        <column xsi:type="varchar" name="active_hash" length="64" nullable="true" comment="Active Deduplication Hash"/>
+        <column xsi:type="int" name="store_id" unsigned="true" nullable="true" comment="Store ID"/>
+        <column xsi:type="datetime" name="expires_at" nullable="true" on_update="false" comment="Expires At UTC"/>
+        <column xsi:type="text" name="metadata" nullable="true" comment="Metadata JSON"/>
+        <column xsi:type="datetime" name="updated_at" nullable="true" on_update="false" comment="Updated At UTC"/>
+        <column xsi:type="int" name="occurrences" unsigned="true" nullable="false" default="1" comment="Occurrences"/>
         <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="MSS_NOTIFICATION_EVENT_ID" table="mss_security_notification" column="event_id" referenceTable="mss_security_event" referenceColumn="entity_id" onDelete="SET NULL"/>
+        <constraint xsi:type="unique" referenceId="MSS_NOTIFICATION_ACTIVE_HASH"><column name="active_hash"/></constraint>
+        <index referenceId="MSS_NOTIFICATION_EVENT" indexType="btree"><column name="event_id"/></index>
         <index referenceId="MSS_NOTIFICATION_CREATED" indexType="btree"><column name="created_at"/></index>
     </table>
 </schema>

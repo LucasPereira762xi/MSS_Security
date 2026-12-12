@@ -31,7 +31,7 @@ class Phase4ContractsTest extends TestCase
     public function testEventFiltersConstrainPageAndRejectMalformedDates(): void
     {
         $input = new RecordInput();
-        self::assertSame(['page' => 1, 'source' => '', 'severity' => '', 'from' => '', 'to' => ''],
+        self::assertSame(['page' => 1, 'source' => '', 'severity' => '', 'from' => '', 'to' => '', 'type' => ''],
             $input->filters(['page' => '-3', 'source' => ['bad']]));
         self::assertSame('2026-12-01', $input->filters(['from' => '2026-12-01'])['from']);
         self::assertSame('', $input->filters(['from' => '2026-12-99'])['from']);

@@ -46,7 +46,7 @@ class FoundationTest extends TestCase
             ['mss_security/general/score_enabled', ScopeConfigInterface::SCOPE_TYPE_DEFAULT, null, false],
         ]);
 
-        $settings = new Settings($scopeConfig);
+        $settings = new Settings($scopeConfig, $this->createMock(\Psr\Log\LoggerInterface::class));
         self::assertTrue($settings->isOverviewEnabled());
         self::assertFalse($settings->isScoreEnabled());
     }

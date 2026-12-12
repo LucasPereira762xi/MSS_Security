@@ -46,6 +46,11 @@
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                     <config_path>mss_security/general/overview_enabled</config_path>
                 </field>
+                <field id="event_retention_days" translate="label" type="text" sortOrder="30" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Event Retention (days)</label>
+                    <config_path>mss_security/general/event_retention_days</config_path>
+                    <backend_model>MSS\Security\Model\Config\Backend\RetentionDays</backend_model>
+                </field>
                 <field id="score_enabled" translate="label" type="select" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
                     <label>Enable Security Score</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
