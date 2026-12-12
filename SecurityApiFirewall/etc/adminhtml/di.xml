@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="MSS\Security\Model\AppRegistry"><arguments><argument name="apps" xsi:type="array">
+        <item name="api_firewall" xsi:type="array">
+            <item name="title" xsi:type="string">API Firewall</item>
+            <item name="icon" xsi:type="string">MSS_SecurityApiFirewall::images/api-firewall.svg</item>
+            <item name="route" xsi:type="string">mss_api_firewall/endpoint/index</item>
+            <item name="resource" xsi:type="string">MSS_SecurityApiFirewall::view</item>
+            <item name="sortOrder" xsi:type="number">40</item>
+        </item>
+    </argument></arguments></type>
+</config>

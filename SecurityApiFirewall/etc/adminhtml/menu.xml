@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu><add id="MSS_SecurityApiFirewall::endpoints" title="API Firewall / Endpoints" module="MSS_SecurityApiFirewall" sortOrder="40" parent="MSS_Security::mss_security_menu" action="mss_api_firewall/endpoint/index" resource="MSS_SecurityApiFirewall::view" translate="title"/></menu>
+</config>

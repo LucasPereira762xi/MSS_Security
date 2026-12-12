@@ -1,0 +1,44 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="mss_api_firewall_endpoint" resource="default" engine="innodb" comment="MSS REST Endpoint Catalog">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="route_key" length="64" nullable="false" comment="Route Key"/>
+        <column xsi:type="text" name="route_template" nullable="false" comment="Route Template"/>
+        <column xsi:type="varchar" name="http_method" length="16" nullable="false" comment="HTTP Method"/>
+        <column xsi:type="varchar" name="service_class" length="255" nullable="false" comment="Service Class"/>
+        <column xsi:type="varchar" name="service_method" length="128" nullable="false" comment="Service Method"/>
+        <column xsi:type="text" name="acl_resources" nullable="false" comment="ACL Resources JSON"/>
+        <column xsi:type="varchar" name="access_type" length="16" nullable="false" comment="Access Type"/>
+        <column xsi:type="smallint" name="is_secure" unsigned="true" nullable="false" comment="Requires HTTPS"/>
+        <column xsi:type="varchar" name="status" length="16" nullable="false" comment="Discovery Status"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" on_update="false" comment="Last Changed UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="MSS_API_ENDPOINT_ROUTE_KEY"><column name="route_key"/></constraint>
+        <index referenceId="MSS_API_ENDPOINT_STATUS" indexType="btree"><column name="status"/><column name="http_method"/><column name="access_type"/></index>
+    </table>
+    <table name="mss_api_firewall_catalog_state" resource="default" engine="innodb" comment="MSS REST Catalog Refresh State">
+        <column xsi:type="smallint" name="entity_id" unsigned="true" nullable="false" comment="Singleton ID"/>
+        <column xsi:type="datetime" name="refreshed_at" nullable="false" on_update="false" comment="Last Refresh UTC"/>
+        <column xsi:type="int" name="discovered_count" unsigned="true" nullable="false" comment="Discovered Endpoints"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+    </table>
+    <table name="mss_api_firewall_endpoint_policy" resource="default" engine="innodb" comment="MSS REST Endpoint Policy">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="template_key" length="64" nullable="false" comment="Template Key"/>
+        <column xsi:type="text" name="route_template" nullable="false" comment="Route Template"/>
+        <column xsi:type="smallint" name="is_enabled" unsigned="true" nullable="false" default="1" comment="Endpoint Enabled"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" on_update="false" comment="Last Changed UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="MSS_API_POLICY_TEMPLATE_KEY"><column name="template_key"/></constraint>
+    </table>
+    <table name="mss_api_firewall_method_policy" resource="default" engine="innodb" comment="MSS REST Method Policy">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="method_key" length="64" nullable="false" comment="Template Method Key"/>
+        <column xsi:type="text" name="route_template" nullable="false" comment="Route Template"/>
+        <column xsi:type="varchar" name="http_method" length="16" nullable="false" comment="HTTP Method"/>
+        <column xsi:type="varchar" name="policy_state" length="8" nullable="false" comment="Method Policy State"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" on_update="false" comment="Last Changed UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="MSS_API_METHOD_POLICY_KEY"><column name="method_key"/></constraint>
+    </table>
+</schema>

@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
+    <acl><resources><resource id="Magento_Backend::admin"><resource id="MSS_Security::admin">
+        <resource id="MSS_SecurityApiFirewall::view" title="View API Endpoints" sortOrder="50">
+            <resource id="MSS_SecurityApiFirewall::refresh" title="Refresh API Endpoints" sortOrder="10"/>
+            <resource id="MSS_SecurityApiFirewall::manage" title="Manage API Endpoint Policy" sortOrder="20"/>
+        </resource>
+    </resource></resource></resources></acl>
+</config>
