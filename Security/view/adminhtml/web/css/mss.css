@@ -1,0 +1,97 @@
+.mss-shell {
+    --mss-obsidian: #090D14;
+    --mss-surface: #111923;
+    --mss-steel: #253342;
+    --mss-muted: #8B9BAD;
+    --mss-white: #F2F6FA;
+    --mss-blue: #002CC0;
+    --mss-cyber-blue: #004CBA;
+    --mss-cyan: #016AB1;
+    --mss-teal: #028BA7;
+    --mss-emerald: #02B0A0;
+    --mss-mint: #02DC9B;
+    --mss-threat: #EF4444;
+    --mss-brand: linear-gradient(90deg, #002CC0 0%, #004CBA 20%, #016AB1 40%, #028BA7 60%, #02B0A0 80%, #02DC9B 100%);
+    box-sizing: border-box;
+    color: var(--mss-white);
+    background: var(--mss-obsidian);
+    font-family: Arial, sans-serif;
+}
+
+.mss-shell *, .mss-shell *::before, .mss-shell *::after { box-sizing: inherit; }
+.mss-shell h2, .mss-shell p { margin: 0; }
+.mss-shell a { color: var(--mss-mint); }
+.mss-shell a:hover { color: var(--mss-white); }
+.mss-shell :focus-visible { outline: 2px solid var(--mss-mint); outline-offset: 3px; }
+.mss-logo { display: block; max-width: 100%; height: auto; }
+.mss-kicker { color: var(--mss-muted); font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+
+.mss-launcher, .mss-panel, .mss-center { overflow: hidden; border: 1px solid var(--mss-steel); border-radius: 16px; }
+.mss-hero, .mss-center-head { position: relative; padding: 30px 32px; background: var(--mss-surface); }
+.mss-hero::before, .mss-center-head::before, .mss-panel-heading::before {
+    position: absolute; top: 0; left: 0; right: 0; height: 3px; content: ""; background: var(--mss-brand);
+}
+.mss-hero .mss-logo { width: 290px; }
+.mss-hero p, .mss-center-head p { margin-top: 8px; color: var(--mss-muted); line-height: 1.5; }
+.mss-content { padding: 28px 32px 36px; }
+.mss-content h2 { margin-bottom: 20px; font-size: 19px; font-weight: 700; }
+.mss-app-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+.mss-shell .mss-app {
+    display: flex; flex-direction: column; min-height: 156px; padding: 20px;
+    border: 1px solid var(--mss-steel); border-radius: 12px;
+    background: var(--mss-surface); color: var(--mss-white); text-decoration: none;
+    transition: border-color .18s, background-color .18s, transform .18s;
+}
+.mss-shell .mss-app:hover, .mss-shell .mss-app:focus-visible {
+    color: var(--mss-white); border-color: var(--mss-emerald); background: #182431; text-decoration: none; transform: translateY(-2px);
+}
+.mss-app-icon { display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border: 1px solid var(--mss-steel); border-radius: 13px; background: var(--mss-obsidian); }
+.mss-app-title { margin-top: 18px; font-size: 15px; font-weight: 700; }
+.mss-app-arrow { align-self: flex-end; margin-top: -22px; color: var(--mss-mint); font-size: 17px; }
+
+.mss-panel-heading { position: relative; display: flex; flex-wrap: wrap; gap: 15px; align-items: center; justify-content: space-between; padding: 22px 26px; background: var(--mss-surface); }
+.mss-panel-heading .mss-logo { width: 220px; }
+.mss-facts { margin: 0; padding: 4px 26px 12px; }
+.mss-facts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 15px 0; border-bottom: 1px solid var(--mss-steel); }
+.mss-facts > div:last-child { border-bottom: 0; }
+.mss-facts dt { color: var(--mss-muted); font-weight: 400; }
+.mss-facts dd { display: block; margin: 0; color: var(--mss-white); font-weight: 700; }
+.mss-license-note { padding: 20px 24px; border: 1px solid var(--mss-steel); border-left: 3px solid var(--mss-emerald); border-radius: 10px; background: var(--mss-surface); }
+.mss-license-note strong { display: block; margin-bottom: 5px; color: var(--mss-white); }
+.mss-license-note p { color: var(--mss-muted); line-height: 1.5; }
+.mss-license-note .mss-facts { padding: 12px 0 0; }
+.mss-license-note .mss-validate { margin-top: 16px; }
+.mss-shell .action-default.mss-primary-action {
+    min-height: 36px; padding: 8px 16px; border: 1px solid transparent; border-radius: 6px;
+    background: linear-gradient(var(--mss-surface), var(--mss-surface)) padding-box, var(--mss-brand) border-box;
+    color: var(--mss-white); font-weight: 700; box-shadow: none;
+}
+.mss-shell .action-default.mss-primary-action:hover { background: linear-gradient(#1B2A38, #1B2A38) padding-box, var(--mss-brand) border-box; color: var(--mss-white); }
+
+.mss-center-head h2 { margin-top: 6px; color: var(--mss-white); font-size: 24px; }
+.mss-empty { margin: 26px 32px 32px; padding: 35px; text-align: center; color: var(--mss-muted); border: 1px dashed var(--mss-steel); border-radius: 12px; background: var(--mss-surface); }
+.mss-indicators { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; padding: 28px 32px; }
+.mss-indicator { padding: 20px; border: 1px solid var(--mss-steel); border-radius: 12px; background: var(--mss-surface); }
+.mss-indicator span { color: var(--mss-muted); font-size: 12px; }
+.mss-indicator strong { display: block; margin: 12px 0; color: var(--mss-white); font-size: 29px; }
+.mss-indicator p { color: var(--mss-muted); }
+.mss-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; padding: 22px 32px; background: var(--mss-surface); border-bottom: 1px solid var(--mss-steel); }
+.mss-filters label { display: flex; flex-direction: column; gap: 5px; color: var(--mss-muted); }
+.mss-shell .mss-filters input, .mss-shell .mss-filters select { min-height: 36px; max-width: 180px; border: 1px solid var(--mss-steel); border-radius: 4px; background: var(--mss-obsidian); color: var(--mss-white); }
+.mss-table-wrap { overflow-x: auto; margin: 28px 32px 0; border: 1px solid var(--mss-steel); border-radius: 10px; background: var(--mss-surface); }
+.mss-table { width: 100%; border-collapse: collapse; }
+.mss-table th, .mss-table td { padding: 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--mss-steel); overflow-wrap: anywhere; }
+.mss-table th { color: var(--mss-muted); background: var(--mss-steel); white-space: nowrap; }
+.mss-table tbody tr:last-child td { border-bottom: 0; }
+.mss-table td p { margin-top: 5px; color: var(--mss-muted); white-space: pre-wrap; }
+.mss-table .mss-severity--critical { color: var(--mss-threat); font-weight: 700; }
+.mss-pages { display: flex; justify-content: flex-end; gap: 18px; padding: 20px 32px; color: var(--mss-muted); }
+
+@media (max-width: 640px) {
+    .mss-hero, .mss-content, .mss-center-head, .mss-filters { padding: 20px; }
+    .mss-panel-heading { padding: 20px; }
+    .mss-facts { padding: 4px 20px 12px; }
+    .mss-app-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+    .mss-empty, .mss-table-wrap { margin-left: 20px; margin-right: 20px; }
+    .mss-indicators { padding: 20px; }
+}

@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/config.xsd">
+    <default>
+        <mss_security>
+            <general>
+                <overview_enabled>1</overview_enabled>
+                <score_enabled>0</score_enabled>
+            </general>
+        </mss_security>
+    </default>
+</config>

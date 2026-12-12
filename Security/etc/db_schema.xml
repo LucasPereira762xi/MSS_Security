@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="mss_security_event" resource="default" engine="innodb" comment="MSS Security Events">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="source" length="100" nullable="false" comment="Source"/>
+        <column xsi:type="varchar" name="type" length="100" nullable="false" comment="Type"/>
+        <column xsi:type="text" name="description" nullable="false" comment="Description"/>
+        <column xsi:type="varchar" name="severity" length="16" nullable="false" comment="Severity"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false" comment="Created At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+        <index referenceId="MSS_EVENT_CREATED" indexType="btree"><column name="created_at"/></index>
+        <index referenceId="MSS_EVENT_FILTERS" indexType="btree"><column name="source"/><column name="severity"/><column name="created_at"/></index>
+    </table>
+    <table name="mss_security_notification" resource="default" engine="innodb" comment="MSS Security Notifications">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="source" length="100" nullable="false" comment="Source"/>
+        <column xsi:type="varchar" name="title" length="255" nullable="false" comment="Title"/>
+        <column xsi:type="text" name="message" nullable="false" comment="Message"/>
+        <column xsi:type="varchar" name="severity" length="16" nullable="false" comment="Severity"/>
+        <column xsi:type="smallint" name="is_read" unsigned="true" nullable="false" default="0" comment="Read"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false" comment="Created At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+        <index referenceId="MSS_NOTIFICATION_CREATED" indexType="btree"><column name="created_at"/></index>
+    </table>
+</schema>

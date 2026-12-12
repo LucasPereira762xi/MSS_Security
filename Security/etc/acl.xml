@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
+    <acl>
+        <resources>
+            <resource id="Magento_Backend::admin">
+                <resource id="MSS_Security::admin" title="Magento Security Suite" sortOrder="90">
+                    <resource id="MSS_Security::config" title="MSS Configuration" sortOrder="10"/>
+                    <resource id="MSS_Security::overview" title="Security Overview" sortOrder="20"/>
+                    <resource id="MSS_Security::notifications" title="Notifications" sortOrder="30"/>
+                    <resource id="MSS_Security::events" title="Security Events" sortOrder="40"/>
+                </resource>
+            </resource>
+        </resources>
+    </acl>
+</config>

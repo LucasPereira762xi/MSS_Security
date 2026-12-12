@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="MSS">
+  <defs><linearGradient id="brand" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#002CC0"/><stop offset=".2" stop-color="#004CBA"/><stop offset=".4" stop-color="#016AB1"/><stop offset=".6" stop-color="#028BA7"/><stop offset=".8" stop-color="#02B0A0"/><stop offset="1" stop-color="#02DC9B"/></linearGradient></defs>
+  <rect x="2" y="2" width="44" height="44" rx="10" fill="#111923" stroke="#253342" stroke-width="2"/>
+  <path d="M11 34V15l13 13 13-13v19" fill="none" stroke="url(#brand)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

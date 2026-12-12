@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="MSS_Security::mss_security_menu" title="Magento Security Suite" module="MSS_Security" sortOrder="90" resource="MSS_Security::admin" translate="title"/>
+        <add id="MSS_Security::overview_menu" title="Security Overview" module="MSS_Security" sortOrder="10" parent="MSS_Security::mss_security_menu" action="mss_security/overview/index" resource="MSS_Security::overview" dependsOnConfig="mss_security/general/overview_enabled" translate="title"/>
+        <add id="MSS_Security::notifications_menu" title="Notifications" module="MSS_Security" sortOrder="20" parent="MSS_Security::mss_security_menu" action="mss_security/notifications/index" resource="MSS_Security::notifications" translate="title"/>
+        <add id="MSS_Security::events_menu" title="Security Events" module="MSS_Security" sortOrder="30" parent="MSS_Security::mss_security_menu" action="mss_security/events/index" resource="MSS_Security::events" translate="title"/>
+    </menu>
+</config>

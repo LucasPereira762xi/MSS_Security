@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="MSS\Security\Model\AppRegistry">
+        <arguments>
+            <argument name="apps" xsi:type="array">
+                <item name="general" xsi:type="array">
+                    <item name="title" xsi:type="string">General</item>
+                    <item name="icon" xsi:type="string">MSS_Security::images/general.svg</item>
+                    <item name="route" xsi:type="string">adminhtml/system_config/edit/section/mss_general</item>
+                    <item name="resource" xsi:type="string">MSS_Security::config</item>
+                    <item name="sortOrder" xsi:type="number">0</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+</config>

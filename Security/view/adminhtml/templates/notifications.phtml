@@ -1,0 +1,23 @@
+<?php
+/** @var \MSS\Security\Block\Adminhtml\Notifications $block */
+$listing = $block->listing();
+?>
+<section class="mss-shell mss-center" aria-labelledby="mss-notifications-title">
+    <div class="mss-center-head"><span class="mss-kicker">MSS / Activity</span><h2 id="mss-notifications-title"><?= $block->escapeHtml(__('Notifications')) ?></h2><p><?= $block->escapeHtml(__('Messages published by security modules.')) ?></p></div>
+    <?php if (!$listing['items']): ?>
+        <div class="mss-empty"><?= $block->escapeHtml(__('No notifications have been published.')) ?></div>
+    <?php else: ?>
+        <div class="mss-table-wrap"><table class="mss-table"><thead><tr><th><?= $block->escapeHtml(__('Date (UTC)')) ?></th><th><?= $block->escapeHtml(__('Source')) ?></th><th><?= $block->escapeHtml(__('Title and message')) ?></th><th><?= $block->escapeHtml(__('Severity')) ?></th><th><?= $block->escapeHtml(__('State')) ?></th><th><?= $block->escapeHtml(__('Action')) ?></th></tr></thead><tbody>
+        <?php foreach ($listing['items'] as $item): ?>
+            <tr><td><?= $block->escapeHtml($item['created_at']) ?></td><td><?= $block->escapeHtml($item['source']) ?></td><td><strong><?= $block->escapeHtml($item['title']) ?></strong><p><?= $block->escapeHtml($item['message']) ?></p></td><td class="<?= $item['severity'] === 'critical' ? 'mss-severity--critical' : '' ?>"><?= $block->escapeHtml(ucfirst($item['severity'])) ?></td><td><?= $block->escapeHtml($item['is_read'] ? __('Read') : __('Unread')) ?></td><td>
+                <?php if (!$item['is_read']): ?><form action="<?= $block->escapeUrl($block->getUrl('mss_security/notifications/read')) ?>" method="post"><input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->getFormKey()) ?>"><input type="hidden" name="id" value="<?= $block->escapeHtmlAttr($item['entity_id']) ?>"><button type="submit" class="action-default"><?= $block->escapeHtml(__('Mark read')) ?></button></form><?php endif; ?>
+            </td></tr>
+        <?php endforeach; ?>
+        </tbody></table></div>
+        <nav class="mss-pages" aria-label="<?= $block->escapeHtmlAttr(__('Notification pages')) ?>">
+            <?php if ($listing['page'] > 1): ?><a href="<?= $block->escapeUrl($block->pageUrl($listing['page'] - 1)) ?>"><?= $block->escapeHtml(__('Previous')) ?></a><?php endif; ?>
+            <span><?= $block->escapeHtml(__('Page %1 of %2', $listing['page'], $listing['pages'])) ?></span>
+            <?php if ($listing['page'] < $listing['pages']): ?><a href="<?= $block->escapeUrl($block->pageUrl($listing['page'] + 1)) ?>"><?= $block->escapeHtml(__('Next')) ?></a><?php endif; ?>
+        </nav>
+    <?php endif; ?>
+</section>

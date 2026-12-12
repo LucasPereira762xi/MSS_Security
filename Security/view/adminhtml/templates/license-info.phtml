@@ -1,0 +1,33 @@
+<?php
+/** @var \MSS\Security\Block\Adminhtml\System\Config\LicenseInfo $block */
+$status = $block->getLicenseStatus();
+$label = ($status['is_valid'] ?? 0) === 1 ? __('Valid') : __('Invalid');
+$message = ($status['status'] ?? '') === 'not_configured'
+    ? __('License invalid: save a license key to run validation. The module remains active.')
+    : __('License invalid: tezus.com.br does not provide a valid license response. The module remains active.');
+$lastCheck = isset($status['last_checked']) ? gmdate('Y-m-d H:i', $status['last_checked']) . ' UTC' : (string) __('No checks recorded');
+$lastValidated = isset($status['last_validated']) ? gmdate('Y-m-d H:i', $status['last_validated']) . ' UTC' : (string) __('Never');
+$validUntil = isset($status['valid_until']) ? gmdate('Y-m-d H:i', $status['valid_until']) . ' UTC' : (string) __('Unknown');
+$confirmedLabel = match ($status['last_confirmed_status'] ?? null) {
+    'valid' => __('Valid'),
+    'invalid' => __('Invalid'),
+    'revoked' => __('Revoked'),
+    'expired' => __('Expired'),
+    default => null,
+};
+?>
+<div class="mss-shell mss-license-note" role="status">
+    <strong><?= $block->escapeHtml($label) ?></strong>
+    <p><?= $block->escapeHtml(($status['is_valid'] ?? 0) === 1 ? __('License validated. The module remains active.') : $message) ?></p>
+    <dl class="mss-facts">
+        <div><dt><?= $block->escapeHtml(__('Last check')) ?></dt><dd><?= $block->escapeHtml($lastCheck) ?></dd></div>
+        <div><dt><?= $block->escapeHtml(__('Last validated')) ?></dt><dd><?= $block->escapeHtml($lastValidated) ?></dd></div>
+        <div><dt><?= $block->escapeHtml(__('Validity')) ?></dt><dd><?= $block->escapeHtml($validUntil) ?></dd></div>
+        <?php if ($confirmedLabel !== null): ?>
+            <div><dt><?= $block->escapeHtml(__('Last confirmed state')) ?></dt><dd><?= $block->escapeHtml($confirmedLabel) ?></dd></div>
+        <?php endif; ?>
+    </dl>
+    <button type="button" data-mss-action="<?= $block->escapeUrl($block->getUrl('mss_security/license/validate')) ?>"
+            data-mage-init='{"MSS_Security/js/license-validation":{}}'
+            class="action-default scalable mss-validate mss-primary-action"><span><?= $block->escapeHtml(__('Validate license')) ?></span></button>
+</div>

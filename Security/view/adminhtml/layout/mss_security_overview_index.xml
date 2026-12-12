@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head><css src="MSS_Security::css/mss.css"/></head>
+    <body><referenceContainer name="content"><block class="MSS\Security\Block\Adminhtml\Overview" name="mss.security.overview" template="MSS_Security::overview.phtml"/></referenceContainer></body>
+</page>

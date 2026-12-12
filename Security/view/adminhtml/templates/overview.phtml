@@ -1,0 +1,16 @@
+<?php
+/** @var \MSS\Security\Block\Adminhtml\Overview $block */
+$indicators = $block->indicators();
+?>
+<section class="mss-shell mss-center" aria-labelledby="mss-overview-title">
+    <div class="mss-center-head"><span class="mss-kicker">MSS / Overview</span><h2 id="mss-overview-title"><?= $block->escapeHtml(__('Security Overview')) ?></h2><p><?= $block->escapeHtml(__('Security indicators published by installed modules.')) ?></p></div>
+    <?php if (!$indicators): ?>
+        <div class="mss-empty"><?= $block->escapeHtml(__('No security indicators are available yet.')) ?></div>
+    <?php else: ?>
+        <div class="mss-indicators">
+            <?php foreach ($indicators as $indicator): ?>
+                <article class="mss-indicator"><span><?= $block->escapeHtml($indicator['source']) ?></span><strong><?= $block->escapeHtml($indicator['value']) ?></strong><p><?= $block->escapeHtml($indicator['label']) ?></p></article>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+</section>

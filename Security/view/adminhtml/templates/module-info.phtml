@@ -1,0 +1,21 @@
+<?php
+/** @var \MSS\Security\Block\Adminhtml\System\Config\ModuleInfo $block */
+$version = $block->getVersionStatus();
+$versionLabel = match ($version['status'] ?? 'unknown') {
+    'current' => __('Current'),
+    'update_available' => __('Update available'),
+    'update_without_entitlement' => __('Update available without entitlement'),
+    default => __('Unknown'),
+};
+?>
+<div class="mss-shell mss-panel">
+    <div class="mss-panel-heading">
+        <img class="mss-logo" src="<?= $block->escapeUrl($block->getViewFileUrl('MSS_Security::images/mss-wordmark.png')) ?>" alt="MSS — Magento Security Suite" width="220" height="73" />
+        <span class="mss-kicker"><?= $block->escapeHtml(__('Module Information')) ?></span>
+    </div>
+    <dl class="mss-facts">
+        <div><dt><?= $block->escapeHtml(__('Installed version')) ?></dt><dd><?= $block->escapeHtml($block->getInstalledVersion()) ?></dd></div>
+        <div><dt><?= $block->escapeHtml(__('Version status')) ?></dt><dd><?= $block->escapeHtml($versionLabel) ?></dd></div>
+        <div><dt><?= $block->escapeHtml(__('Latest known version')) ?></dt><dd><?= $block->escapeHtml($version['latest_version'] ?? __('Unknown')) ?></dd></div>
+    </dl>
+</div>

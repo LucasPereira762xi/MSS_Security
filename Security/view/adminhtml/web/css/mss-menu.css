@@ -1,0 +1,8 @@
+.admin__menu .item-mss-security-menu > a:before {
+    content: "";
+    display: block;
+    width: 3rem;
+    height: 3rem;
+    margin: 0 auto .4rem;
+    background: url('../images/menu.svg') center / contain no-repeat;
+}

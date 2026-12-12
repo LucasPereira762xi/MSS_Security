@@ -1,0 +1,22 @@
+<?php
+/** @var \MSS\Security\Block\Adminhtml\System\Config\Launcher $block */
+$apps = $block->getApps();
+?>
+<div class="mss-shell mss-launcher">
+    <div class="mss-hero">
+        <img class="mss-logo" src="<?= $block->escapeUrl($block->getViewFileUrl('MSS_Security::images/mss-wordmark.png')) ?>" alt="MSS — Magento Security Suite" width="290" height="97" />
+        <p><?= $block->escapeHtml(__('Your security workspace')) ?></p>
+    </div>
+    <div class="mss-content">
+        <h2><?= $block->escapeHtml(__('Applications')) ?></h2>
+        <div class="mss-app-grid">
+            <?php foreach ($apps as $app): ?>
+                <a class="mss-app" href="<?= $block->escapeUrl($block->getUrl($app['route'])) ?>">
+                    <span class="mss-app-icon"><img src="<?= $block->escapeUrl($block->getViewFileUrl($app['icon'])) ?>" alt="" width="36" height="36" /></span>
+                    <span class="mss-app-title"><?= $block->escapeHtml(__($app['title'])) ?></span>
+                    <span class="mss-app-arrow" aria-hidden="true">↗</span>
+                </a>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</div>
