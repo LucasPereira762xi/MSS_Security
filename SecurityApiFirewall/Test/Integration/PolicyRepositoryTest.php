@@ -43,7 +43,16 @@ class PolicyRepositoryTest extends TestCase
                 unset($cacheData[$key]);
                 return true;
             });
-            $repo = new Repository($resource, $cache, $this->createMock(RecordPublisherInterface::class), new NullLogger());
+            $events = $this->createMock(RecordPublisherInterface::class);
+            $events->expects(self::exactly(3))->method('publishEvent')->willReturnCallback(
+                static function (string $source, string $type, string $description, string $severity, array $context): ?int {
+                    self::assertSame('MSS_SecurityApiFirewall', $source);
+                    self::assertSame('api.method.policy_changed', $type);
+                    self::assertSame('POST', $context['request_method']);
+                    self::assertContains($context['metadata']['state'], ['deny', 'allow', 'inherit']);
+                    return null;
+                });
+            $repo = new Repository($resource, $cache, $events, new NullLogger());
             self::assertSame([], $repo->methodSnapshot());
             self::assertTrue($repo->setMethodPolicy('/V1/test/:id', 'POST', 'deny'));
             self::assertSame(['/V1/test/:id|POST' => 'deny'], $repo->methodSnapshot());
