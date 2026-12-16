@@ -1,11 +1,7 @@
 <?php
 /** @var \MSS\SecurityApiFirewall\Block\Adminhtml\Endpoints $block */
-$filters = $block->filters();
-$listing = $block->listing();
-$policies = $block->policies();
-$methodPolicies = $block->methodPolicies();
 $firewallEnabled = $block->firewallEnabled();
-$seenTemplates = [];
+$guestDenied = $block->guestDenied();
 $confirmation = $block->escapeHtmlAttr(json_encode([
     'MSS_SecurityApiFirewall/js/confirm-policy' => ['message' => $block->escapeHtml(__('Apply this API firewall change?'))],
 ], JSON_THROW_ON_ERROR));
@@ -14,100 +10,31 @@ $confirmation = $block->escapeHtmlAttr(json_encode([
     <div class="mss-center-head">
         <span class="mss-kicker">MSS / API Firewall</span>
         <h2 id="mss-api-endpoints-title"><?= $block->escapeHtml(__('REST Endpoints')) ?></h2>
-        <p><?= $block->escapeHtml(__('Endpoint rules take priority over method rules. Magento authorization remains in effect.')) ?></p>
-        <p><?= $block->escapeHtml(__('Last refresh (UTC): %1', $listing['last_updated'] ?: __('Never refreshed'))) ?></p>
+        <p><?= $block->escapeHtml(__('Endpoint rules take priority over method and guest rules. Magento authorization remains in effect.')) ?></p>
         <p><?= $block->escapeHtml(__('Firewall enforcement: %1', $firewallEnabled ? __('On') : __('Off'))) ?></p>
+        <p><?= $block->escapeHtml(__('Deny guest on anonymous REST routes: %1', $guestDenied ? __('On') : __('Off'))) ?></p>
+        <p><?= $block->escapeHtml(__('Guest denial can block login, guest cart, shipping and payment APIs. Configure exceptions before activation.')) ?></p>
     </div>
-    <?php if ($block->canManage()): ?>
-        <form method="post" action="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/policy/save')) ?>" data-mage-init="<?= $confirmation ?>">
-            <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->formKey()) ?>">
-            <input type="hidden" name="scope" value="global">
-            <input type="hidden" name="enabled" value="<?= $firewallEnabled ? '0' : '1' ?>">
-            <button type="submit" class="action-default mss-primary-action"><?= $block->escapeHtml($firewallEnabled ? __('Disable firewall') : __('Enable firewall')) ?></button>
-        </form>
-    <?php endif; ?>
-    <?php if ($block->canRefresh()): ?>
-        <form method="post" action="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/endpoint/refresh')) ?>">
-            <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->formKey()) ?>">
-            <button type="submit" class="action-default mss-primary-action"><?= $block->escapeHtml(__('Refresh endpoints')) ?></button>
-        </form>
-    <?php endif; ?>
-    <form method="get" action="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/endpoint/index')) ?>" class="mss-filters">
-        <label><?= $block->escapeHtml(__('Path')) ?><input type="search" name="path" maxlength="255" value="<?= $block->escapeHtmlAttr($filters['path']) ?>"></label>
-        <label><?= $block->escapeHtml(__('Method')) ?><select name="method"><option value=""><?= $block->escapeHtml(__('All')) ?></option>
-            <?php foreach (['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as $method): ?><option value="<?= $block->escapeHtmlAttr($method) ?>" <?= $filters['method'] === $method ? 'selected' : '' ?>><?= $block->escapeHtml($method) ?></option><?php endforeach; ?>
-        </select></label>
-        <label><?= $block->escapeHtml(__('Access')) ?><select name="access"><option value=""><?= $block->escapeHtml(__('All')) ?></option>
-            <?php foreach (['anonymous', 'self', 'restricted'] as $access): ?><option value="<?= $block->escapeHtmlAttr($access) ?>" <?= $filters['access'] === $access ? 'selected' : '' ?>><?= $block->escapeHtml(ucfirst($access)) ?></option><?php endforeach; ?>
-        </select></label>
-        <label><?= $block->escapeHtml(__('Status')) ?><select name="status"><option value=""><?= $block->escapeHtml(__('All')) ?></option>
-            <?php foreach (['present', 'stale'] as $status): ?><option value="<?= $block->escapeHtmlAttr($status) ?>" <?= $filters['status'] === $status ? 'selected' : '' ?>><?= $block->escapeHtml(ucfirst($status)) ?></option><?php endforeach; ?>
-        </select></label>
-        <button type="submit" class="action-default mss-primary-action"><?= $block->escapeHtml(__('Filter')) ?></button>
-    </form>
-    <?php if (!$listing['items']): ?>
-        <div class="mss-empty"><?= $block->escapeHtml($listing['total'] === 0 ? __('No endpoints found. Refresh the catalog to discover installed REST routes.') : __('No endpoints match the selected filters.')) ?></div>
-    <?php else: ?>
-        <p><?= $block->escapeHtml(__('%1 endpoints match', $listing['total'])) ?></p>
-        <div class="mss-table-wrap"><table class="mss-table">
-            <thead><tr><th><?= $block->escapeHtml(__('Template')) ?></th><th><?= $block->escapeHtml(__('Method')) ?></th><th><?= $block->escapeHtml(__('Service')) ?></th><th><?= $block->escapeHtml(__('ACL resources')) ?></th><th><?= $block->escapeHtml(__('Access')) ?></th><th><?= $block->escapeHtml(__('HTTPS')) ?></th><th><?= $block->escapeHtml(__('Status')) ?></th><th><?= $block->escapeHtml(__('Endpoint policy')) ?></th><th><?= $block->escapeHtml(__('Method policy')) ?></th></tr></thead>
-            <tbody><?php foreach ($listing['items'] as $item): ?>
-                <?php $resources = json_decode($item['acl_resources'], true) ?: []; ?>
-                <tr>
-                    <td><?= $block->escapeHtml($item['route_template']) ?></td>
-                    <td><?= $block->escapeHtml($item['http_method']) ?></td>
-                    <td><?= $block->escapeHtml($item['service_class'] . '::' . $item['service_method']) ?></td>
-                    <td><?= $block->escapeHtml(implode(', ', $resources)) ?></td>
-                    <td><?= $block->escapeHtml($item['access_type']) ?></td>
-                    <td><?= $block->escapeHtml($item['is_secure'] ? __('Yes') : __('No')) ?></td>
-                    <td><?= $block->escapeHtml($item['status']) ?></td>
-                    <td>
-                        <?php $endpointEnabled = $policies[$item['route_template']] ?? true; ?>
-                        <?= $block->escapeHtml($endpointEnabled ? __('Enabled') : __('Disabled')) ?>
-                        <?php if ($block->canManage() && $item['status'] === 'present' && !isset($seenTemplates[$item['route_template']])): ?>
-                            <form method="post" action="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/policy/save')) ?>" data-mage-init="<?= $confirmation ?>">
-                                <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->formKey()) ?>">
-                                <input type="hidden" name="scope" value="endpoint">
-                                <input type="hidden" name="template" value="<?= $block->escapeHtmlAttr($item['route_template']) ?>">
-                                <input type="hidden" name="enabled" value="<?= $endpointEnabled ? '0' : '1' ?>">
-                                <button type="submit" class="action-default"><?= $block->escapeHtml($endpointEnabled ? __('Disable endpoint') : __('Enable endpoint')) ?></button>
-                            </form>
-                            <?php $seenTemplates[$item['route_template']] = true; ?>
-                        <?php endif; ?>
-                    </td>
-                    <td>
-                        <?php
-                        $methodKey = $item['route_template'] . '|' . $item['http_method'];
-                        $methodState = $methodPolicies[$methodKey] ?? 'inherit';
-                        $effectiveState = !$firewallEnabled ? __('Firewall off; native behavior') :
-                            (!$endpointEnabled ? __('Disabled by endpoint') :
-                                ($methodState === 'deny' ? __('Disabled by method') : __('Enabled, subject to Magento ACL')));
-                        ?>
-                        <?= $block->escapeHtml(__('Rule: %1; effective: %2', $methodState, $effectiveState)) ?>
-                        <?php if ($block->canManage() && $item['status'] === 'present'): ?>
-                            <form method="post" action="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/policy/save')) ?>" data-mage-init="<?= $confirmation ?>">
-                                <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->formKey()) ?>">
-                                <input type="hidden" name="scope" value="method">
-                                <input type="hidden" name="template" value="<?= $block->escapeHtmlAttr($item['route_template']) ?>">
-                                <input type="hidden" name="method" value="<?= $block->escapeHtmlAttr($item['http_method']) ?>">
-                                <select name="state" aria-label="<?= $block->escapeHtmlAttr(__('Method policy for %1 %2', $item['http_method'], $item['route_template'])) ?>">
-                                    <?php foreach (['inherit' => __('Inherit'), 'allow' => __('Allow'), 'deny' => __('Deny')] as $value => $label): ?>
-                                        <option value="<?= $block->escapeHtmlAttr($value) ?>" <?= $methodState === $value ? 'selected' : '' ?>><?= $block->escapeHtml($label) ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                                <button type="submit" class="action-default"><?= $block->escapeHtml(__('Save method')) ?></button>
-                            </form>
-                        <?php elseif ($item['status'] !== 'present'): ?>
-                            <?= $block->escapeHtml(__('Obsolete method')) ?>
-                        <?php endif; ?>
-                    </td>
-                </tr>
-            <?php endforeach; ?></tbody>
-        </table></div>
-        <nav class="mss-pages" aria-label="<?= $block->escapeHtmlAttr(__('Endpoint pages')) ?>">
-            <?php if ($listing['page'] > 1): ?><a href="<?= $block->escapeUrl($block->pageUrl($listing['page'] - 1)) ?>"><?= $block->escapeHtml(__('Previous')) ?></a><?php endif; ?>
-            <span><?= $block->escapeHtml(__('Page %1 of %2', $listing['page'], $listing['pages'])) ?></span>
-            <?php if ($listing['page'] < $listing['pages']): ?><a href="<?= $block->escapeUrl($block->pageUrl($listing['page'] + 1)) ?>"><?= $block->escapeHtml(__('Next')) ?></a><?php endif; ?>
-        </nav>
-    <?php endif; ?>
+    <div class="mss-content">
+        <?php if ($block->canManage()): ?>
+            <form method="post" action="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/policy/save')) ?>" data-mage-init="<?= $confirmation ?>">
+                <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->formKey()) ?>">
+                <input type="hidden" name="scope" value="global">
+                <input type="hidden" name="enabled" value="<?= $firewallEnabled ? '0' : '1' ?>">
+                <button type="submit" class="action-default mss-primary-action"><?= $block->escapeHtml($firewallEnabled ? __('Disable firewall') : __('Enable firewall')) ?></button>
+            </form>
+            <form method="post" action="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/policy/save')) ?>" data-mage-init="<?= $confirmation ?>">
+                <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->formKey()) ?>">
+                <input type="hidden" name="scope" value="guest_global">
+                <input type="hidden" name="enabled" value="<?= $guestDenied ? '0' : '1' ?>">
+                <button type="submit" class="action-default mss-primary-action"><?= $block->escapeHtml($guestDenied ? __('Allow guest by default') : __('Deny guest on anonymous routes')) ?></button>
+            </form>
+        <?php endif; ?>
+        <?php if ($block->canRefresh()): ?>
+            <form method="post" action="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/endpoint/refresh')) ?>">
+                <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->formKey()) ?>">
+                <button type="submit" class="action-default mss-primary-action"><?= $block->escapeHtml(__('Refresh endpoints')) ?></button>
+            </form>
+        <?php endif; ?>
+    </div>
 </section>

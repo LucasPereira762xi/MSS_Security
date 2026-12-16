@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace MSS\SecurityApiFirewall\Test\Unit;
 
 use Magento\Framework\Exception\AuthorizationException;
+use Magento\Authorization\Model\UserContextInterface;
 use Magento\Framework\Webapi\Exception as WebapiException;
 use Magento\Framework\Webapi\Rest\Request;
 use Magento\Webapi\Controller\Rest\RequestValidator;
@@ -74,9 +75,74 @@ class RestGuardTest extends TestCase
             self::fail('Denied method reached the service');
         } catch (WebapiException $exception) {
             self::assertSame(403, $exception->getHttpCode());
-            self::assertSame('This API method is disabled.', $exception->getMessage());
+            self::assertSame('Forbidden', $exception->getMessage());
         }
         self::assertSame(0, $serviceCalls);
+    }
+
+    public function testInvalidTokenDoesNotBecomeTrusted(): void
+    {
+        $context = null;
+        $engine = $this->createMock(Engine::class);
+        $engine->method('evaluate')->willReturnCallback(static function ($value) use (&$context): Decision {
+            $context = $value;
+            return new Decision(false, 'guest_denied', 403);
+        });
+        $identity = $this->createMock(UserContextInterface::class);
+        $identity->method('getUserType')->willReturn(UserContextInterface::USER_TYPE_GUEST);
+        $identity->method('getUserId')->willReturn(0);
+        $guard = $this->identityGuard($engine, $identity, ['anonymous']);
+        try {
+            $guard->aroundValidate($this->createMock(RequestValidator::class), static function (): void {});
+            self::fail('Invalid token was trusted');
+        } catch (WebapiException $exception) {
+            self::assertSame(403, $exception->getHttpCode());
+            self::assertSame('Forbidden', $exception->getMessage());
+        }
+        self::assertTrue($context->isAnonymousRoute());
+        self::assertTrue($context->isGuestActor());
+    }
+
+    public function testCustomerOnAnonymousRouteNotTreatedAsGuest(): void
+    {
+        $engine = $this->createMock(Engine::class);
+        $engine->method('evaluate')->willReturnCallback(static function ($context): Decision {
+            self::assertTrue($context->isAnonymousRoute());
+            self::assertFalse($context->isGuestActor());
+            return new Decision(true, 'no_mss_veto', 0);
+        });
+        $identity = $this->createMock(UserContextInterface::class);
+        $identity->method('getUserType')->willReturn(UserContextInterface::USER_TYPE_CUSTOMER);
+        $identity->method('getUserId')->willReturn(42);
+        $this->identityGuard($engine, $identity, ['anonymous'])->aroundValidate(
+            $this->createMock(RequestValidator::class), static function (): void {});
+    }
+
+    public function testSelfRouteRemainsProtected(): void
+    {
+        $engine = $this->createMock(Engine::class);
+        $engine->expects(self::never())->method('evaluate');
+        $identity = $this->createMock(UserContextInterface::class);
+        $identity->expects(self::never())->method('getUserType');
+        $native = new AuthorizationException(__('Native ACL denied'));
+        $this->expectExceptionObject($native);
+        $this->identityGuard($engine, $identity, ['self'])->aroundValidate(
+            $this->createMock(RequestValidator::class), static function () use ($native): void { throw $native; });
+    }
+
+    private function identityGuard(Engine $engine, UserContextInterface $identity, array $resources): Guard
+    {
+        $settings = $this->createMock(Settings::class);
+        $settings->method('isEnabled')->willReturn(true);
+        $settings->method('isGuestDenied')->willReturn(true);
+        $route = new Route('/V1/guest-carts');
+        $route->setAclResources($resources);
+        $router = $this->createMock(Router::class);
+        $router->method('match')->willReturn($route);
+        $request = $this->createMock(Request::class);
+        $request->method('getHttpMethod')->willReturn('POST');
+        return new Guard($settings, $engine, $router, $request,
+            $this->createMock(BlockEventPublisher::class), $identity);
     }
 
     private function guard(Decision $decision, bool $enabled = true, bool $publisherFails = false): Guard
@@ -93,6 +159,7 @@ class RestGuardTest extends TestCase
         if ($publisherFails) {
             $events->method('publish')->willThrowException(new \RuntimeException('event sink unavailable'));
         }
-        return new Guard($settings, $engine, $router, $request, $events);
+        return new Guard($settings, $engine, $router, $request, $events,
+            $this->createMock(UserContextInterface::class));
     }
 }

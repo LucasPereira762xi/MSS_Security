@@ -80,6 +80,67 @@ class PolicyEngineTest extends TestCase
         self::assertSame('endpoint_disabled', $decision->reason());
     }
 
+    public function testGuestDeniedOnAnonymousRoute(): void
+    {
+        $decision = $this->guestEngine(true)->evaluate(new RequestContext('rest', '/V1/guest-carts', 'POST', true, true));
+        self::assertSame('guest_denied', $decision->reason());
+        self::assertSame(403, $decision->httpStatus());
+    }
+
+    public function testCustomerOnAnonymousRouteNotTreatedAsGuest(): void
+    {
+        self::assertTrue($this->guestEngine(true)->evaluate(
+            new RequestContext('rest', '/V1/guest-carts', 'POST', true, false))->isAllowed());
+    }
+
+    public function testSelfRouteRemainsProtected(): void
+    {
+        self::assertTrue($this->guestEngine(true)->evaluate(
+            new RequestContext('rest', '/V1/carts/mine', 'GET', false, true))->isAllowed());
+    }
+
+    public function testExplicitGuestExceptionDoesNotOverrideEndpointDeny(): void
+    {
+        $decision = $this->guestEngine(true, ['/V1/guest-carts' => false],
+            ['/V1/guest-carts|POST' => true])->evaluate(
+                new RequestContext('rest', '/V1/guest-carts', 'POST', true, true));
+        self::assertSame('endpoint_disabled', $decision->reason());
+    }
+
+    public function testExplicitGuestExceptionDoesNotOverrideMethodDeny(): void
+    {
+        $settings = $this->createMock(Settings::class);
+        $settings->method('isEnabled')->willReturn(true);
+        $settings->method('isGuestDenied')->willReturn(true);
+        $repository = $this->createMock(Repository::class);
+        $repository->method('snapshot')->willReturn([]);
+        $repository->method('methodSnapshot')->willReturn(['/V1/guest-carts|POST' => 'deny']);
+        $repository->expects(self::never())->method('guestExceptionSnapshot');
+        $decision = (new Engine($settings, $repository))->evaluate(
+            new RequestContext('rest', '/V1/guest-carts', 'POST', true, true));
+        self::assertSame('method_disabled', $decision->reason());
+    }
+
+    public function testGuestCheckoutAllowedByDefaultAndException(): void
+    {
+        $context = new RequestContext('rest', '/V1/guest-carts/:cartId/shipping-information', 'POST', true, true);
+        self::assertTrue($this->guestEngine(false)->evaluate($context)->isAllowed());
+        self::assertTrue($this->guestEngine(true, [],
+            ['/V1/guest-carts/:cartId/shipping-information|POST' => true])->evaluate($context)->isAllowed());
+    }
+
+    private function guestEngine(bool $denyGuest, array $endpoints = [], array $exceptions = []): Engine
+    {
+        $settings = $this->createMock(Settings::class);
+        $settings->method('isEnabled')->willReturn(true);
+        $settings->method('isGuestDenied')->willReturn($denyGuest);
+        $repository = $this->createMock(Repository::class);
+        $repository->method('snapshot')->willReturn($endpoints);
+        $repository->method('methodSnapshot')->willReturn([]);
+        $repository->method('guestExceptionSnapshot')->willReturn($exceptions);
+        return new Engine($settings, $repository);
+    }
+
     private function engine(bool $enabled, array $policies): Engine
     {
         $settings = $this->createMock(Settings::class);

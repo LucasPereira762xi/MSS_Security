@@ -33,7 +33,8 @@ class Save extends Action implements HttpPostActionInterface
         }
         $enabled = $this->getRequest()->getParam('enabled');
         $scope = $this->getRequest()->getParam('scope');
-        if (in_array($scope, ['global', 'endpoint'], true) && !in_array($enabled, ['0', '1'], true)) {
+        if (in_array($scope, ['global', 'endpoint', 'guest_global', 'guest_exception'], true)
+            && !in_array($enabled, ['0', '1'], true)) {
             $this->messageManager->addErrorMessage(__('Invalid policy state.'));
             return $redirect;
         }
@@ -54,6 +55,27 @@ class Save extends Action implements HttpPostActionInterface
                     $this->logger->warning('API firewall switch event publication failed',
                         ['exception_class' => get_class($exception)]);
                 }
+            } elseif ($scope === 'guest_global') {
+                $this->settings->setGuestDenied($enabled === '1');
+                try {
+                    $context = ['actor_type' => 'admin',
+                        'metadata' => ['deny_guest' => $enabled === '1']];
+                    if ($actorId !== null && $actorId > 0) {
+                        $context['actor_id'] = $actorId;
+                    }
+                    $this->publisher->publishEvent('MSS_SecurityApiFirewall', 'api.guest.policy_changed',
+                        'REST guest policy changed', 'info', $context);
+                } catch (\Throwable $exception) {
+                    $this->logger->warning('API firewall guest switch event publication failed',
+                        ['exception_class' => get_class($exception)]);
+                }
+            } elseif ($scope === 'guest_exception') {
+                $template = $this->getRequest()->getParam('template');
+                $method = $this->getRequest()->getParam('method');
+                if (!is_string($template) || !is_string($method)) {
+                    throw new \InvalidArgumentException('Missing guest exception details');
+                }
+                $this->repository->setGuestException($template, $method, $enabled === '1', $actorId);
             } elseif ($scope === 'endpoint') {
                 $template = $this->getRequest()->getParam('template');
                 if (!is_string($template)) {

@@ -13,6 +13,64 @@ use Psr\Log\NullLogger;
 
 class PolicyRepositoryTest extends TestCase
 {
+    public function testGuestExceptionRequiresPresentAnonymousRouteAndInvalidatesSnapshot(): void
+    {
+        $resource = Bootstrap::create(BP, $_SERVER)->getObjectManager()->get(ResourceConnection::class);
+        $db = $resource->getConnection();
+        $catalog = $resource->getTableName('mss_api_firewall_endpoint');
+        $table = $resource->getTableName('mss_api_firewall_guest_exception');
+        $db->query('CREATE TEMPORARY TABLE ' . $db->quoteIdentifier($catalog) . ' (
+            route_template TEXT NOT NULL, http_method VARCHAR(16) NOT NULL,
+            access_type VARCHAR(16) NOT NULL, status VARCHAR(16) NOT NULL
+        ) ENGINE=InnoDB');
+        $db->query('CREATE TEMPORARY TABLE ' . $db->quoteIdentifier($table) . ' (
+            exception_key VARCHAR(64) NOT NULL PRIMARY KEY, route_template TEXT NOT NULL,
+            http_method VARCHAR(16) NOT NULL, updated_at DATETIME NOT NULL
+        ) ENGINE=InnoDB');
+        try {
+            $template = '/V1/guest-carts/:cartId/shipping-information';
+            $db->insert($catalog, ['route_template' => $template, 'http_method' => 'POST',
+                'access_type' => 'anonymous', 'status' => 'present']);
+            $db->insert($catalog, ['route_template' => '/V1/carts/mine', 'http_method' => 'GET',
+                'access_type' => 'self', 'status' => 'present']);
+            $data = [];
+            $cache = $this->createMock(CacheInterface::class);
+            $cache->method('load')->willReturnCallback(static function (string $key) use (&$data) {
+                return $data[$key] ?? false;
+            });
+            $cache->method('save')->willReturnCallback(static function (string $value, string $key) use (&$data) {
+                $data[$key] = $value;
+                return true;
+            });
+            $cache->method('remove')->willReturnCallback(static function (string $key) use (&$data) {
+                unset($data[$key]);
+                return true;
+            });
+            $repo = new Repository($resource, $cache,
+                $this->createMock(RecordPublisherInterface::class), new NullLogger());
+            self::assertSame([], $repo->guestExceptionSnapshot());
+            self::assertTrue($repo->setGuestException($template, 'POST', true));
+            self::assertSame([$template . '|POST' => true], $repo->guestExceptionSnapshot());
+            self::assertFalse($repo->setGuestException($template, 'POST', true));
+            self::assertTrue($repo->setGuestException($template, '*', true));
+            self::assertArrayHasKey($template . '|*', $repo->guestExceptionSnapshot());
+            foreach ([['/V1/carts/mine', 'GET'], [$template, 'PUT']] as [$path, $method]) {
+                try {
+                    $repo->setGuestException($path, $method, true);
+                    self::fail('Invalid exception was accepted');
+                } catch (\InvalidArgumentException $exception) {
+                    self::assertSame('Anonymous route is not present in catalog', $exception->getMessage());
+                }
+            }
+            self::assertTrue($repo->setGuestException($template, 'POST', false));
+            self::assertTrue($repo->setGuestException($template, '*', false));
+            self::assertSame([], $repo->guestExceptionSnapshot());
+        } finally {
+            $db->query('DROP TEMPORARY TABLE IF EXISTS ' . $db->quoteIdentifier($table));
+            $db->query('DROP TEMPORARY TABLE IF EXISTS ' . $db->quoteIdentifier($catalog));
+        }
+    }
+
     public function testMethodPolicyChangeInvalidatesSnapshotAndInheritRemovesRule(): void
     {
         $resource = Bootstrap::create(BP, $_SERVER)->getObjectManager()->get(ResourceConnection::class);

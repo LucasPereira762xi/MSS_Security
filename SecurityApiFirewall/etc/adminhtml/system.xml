@@ -10,5 +10,13 @@
                 <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
             </field>
         </group>
+        <group id="guest" translate="label" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
+            <label>Guest access</label>
+            <field id="deny_guest" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Deny guest calls on anonymous REST routes</label>
+                <comment>Off by default. Enabling can block login, guest cart, shipping and payment APIs. Add explicit exceptions before activation.</comment>
+                <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+            </field>
+        </group>
     </section></system>
 </config>

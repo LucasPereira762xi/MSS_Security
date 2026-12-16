@@ -24,6 +24,13 @@ class Engine
         if (($methods[$context->template() . '|' . $context->method()] ?? 'inherit') === 'deny') {
             return new Decision(false, 'method_disabled', 403);
         }
+        if ($context->isAnonymousRoute() && $context->isGuestActor() && $this->settings->isGuestDenied()) {
+            $exceptions = $this->repository->guestExceptionSnapshot();
+            if (!($exceptions[$context->template() . '|*'] ?? false)
+                && !($exceptions[$context->template() . '|' . $context->method()] ?? false)) {
+                return new Decision(false, 'guest_denied', 403);
+            }
+        }
         return new Decision(true, 'no_mss_veto', 0);
     }
 }

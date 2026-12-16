@@ -55,6 +55,38 @@ class AdminPolicySaveTest extends TestCase
         $action->execute();
     }
 
+    public function testGuestExceptionUsesValidatedAdminPost(): void
+    {
+        $repository = $this->createMock(Repository::class);
+        $repository->expects(self::once())->method('setGuestException')
+            ->with('/V1/guest-carts/:cartId/totals', 'GET', true, null);
+        $request = $this->createMock(RequestInterface::class);
+        $request->method('getParam')->willReturnMap([
+            ['scope', null, 'guest_exception'], ['enabled', null, '1'],
+            ['template', null, '/V1/guest-carts/:cartId/totals'], ['method', null, 'GET'],
+        ]);
+        $validator = $this->createMock(FormKeyValidator::class);
+        $validator->method('validate')->willReturn(true);
+        (new Save($this->context($request), $validator, $repository, $this->createMock(Settings::class),
+            $this->createMock(RecordPublisherInterface::class), new NullLogger(),
+            $this->createMock(AuthSession::class)))->execute();
+    }
+
+    public function testGuestGlobalSwitchUsesValidatedAdminPost(): void
+    {
+        $settings = $this->createMock(Settings::class);
+        $settings->expects(self::once())->method('setGuestDenied')->with(true);
+        $request = $this->createMock(RequestInterface::class);
+        $request->method('getParam')->willReturnMap([
+            ['scope', null, 'guest_global'], ['enabled', null, '1'],
+        ]);
+        $validator = $this->createMock(FormKeyValidator::class);
+        $validator->method('validate')->willReturn(true);
+        (new Save($this->context($request), $validator, $this->createMock(Repository::class), $settings,
+            $this->createMock(RecordPublisherInterface::class), new NullLogger(),
+            $this->createMock(AuthSession::class)))->execute();
+    }
+
     private function context(RequestInterface $request): Context
     {
         $redirect = $this->createMock(Redirect::class);

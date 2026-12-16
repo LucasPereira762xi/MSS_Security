@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace MSS\SecurityApiFirewall\Test\Integration;
 
 use Magento\Framework\App\Bootstrap;
+use Magento\Authorization\Model\UserContextInterface;
 use Magento\Framework\App\CacheInterface;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Exception\AuthorizationException;
@@ -74,7 +75,7 @@ class RestEnforcementTest extends TestCase
             $repository->setMethodPolicy($template, 'POST', 'deny');
             self::assertSame(1, $this->serviceCalls('GET', $router, $engine, $settings, $authorization, $events, $objectManager));
             $this->assertDenied('POST', $router, $engine, $settings, $authorization, $events, $objectManager,
-                'This API method is disabled.');
+                'Forbidden');
 
             $repository->setMethodPolicy($template, 'POST', 'inherit');
             self::assertSame(1, $this->serviceCalls('POST', $router, $engine, $settings, $authorization, $events, $objectManager));
@@ -84,7 +85,8 @@ class RestEnforcementTest extends TestCase
             $request = $this->request('GET');
             $validator = new RequestValidator($request, $router,
                 $objectManager->get(StoreManagerInterface::class), $nativeDenied);
-            $guard = new Guard($settings, $engine, $router, $request, $events);
+            $guard = new Guard($settings, $engine, $router, $request, $events,
+                $this->createMock(UserContextInterface::class));
             try {
                 $guard->aroundValidate($validator, static function () use ($validator): void { $validator->validate(); });
                 self::fail('Native ACL denial was bypassed');
@@ -95,7 +97,7 @@ class RestEnforcementTest extends TestCase
             $repository->setEndpointEnabled($template, false);
             $repository->setMethodPolicy($template, 'POST', 'allow');
             $this->assertDenied('POST', $router, $engine, $settings, $authorization, $events, $objectManager,
-                'This API endpoint is disabled.');
+                'Forbidden');
 
             $firewallOff = $this->createMock(Settings::class);
             $firewallOff->method('isEnabled')->willReturn(false);
@@ -114,7 +116,8 @@ class RestEnforcementTest extends TestCase
         $request = $this->request($method);
         $validator = new RequestValidator($request, $router,
             $objectManager->get(StoreManagerInterface::class), $authorization);
-        $guard = new Guard($settings, $engine, $router, $request, $events);
+        $guard = new Guard($settings, $engine, $router, $request, $events,
+            $this->createMock(UserContextInterface::class));
         $serviceCalls = 0;
         $guard->aroundValidate($validator, static function () use ($validator): void { $validator->validate(); });
         ++$serviceCalls;
@@ -127,7 +130,8 @@ class RestEnforcementTest extends TestCase
         $request = $this->request($method);
         $validator = new RequestValidator($request, $router,
             $objectManager->get(StoreManagerInterface::class), $authorization);
-        $guard = new Guard($settings, $engine, $router, $request, $events);
+        $guard = new Guard($settings, $engine, $router, $request, $events,
+            $this->createMock(UserContextInterface::class));
         $serviceCalls = 0;
         try {
             $guard->aroundValidate($validator, static function () use ($validator): void { $validator->validate(); });

@@ -1,5 +1,8 @@
 <?xml version="1.0"?>
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <head><css src="MSS_Security::css/mss.css"/></head>
-    <body><referenceContainer name="content"><block class="MSS\SecurityApiFirewall\Block\Adminhtml\Endpoints" name="mss.api_firewall.endpoints" template="MSS_SecurityApiFirewall::endpoints.phtml"/></referenceContainer></body>
+    <body><referenceContainer name="content">
+        <block class="MSS\SecurityApiFirewall\Block\Adminhtml\Endpoints" name="mss.api_firewall.endpoints" template="MSS_SecurityApiFirewall::endpoints.phtml"/>
+        <uiComponent name="mss_api_firewall_endpoints_listing"/>
+    </referenceContainer></body>
 </page>

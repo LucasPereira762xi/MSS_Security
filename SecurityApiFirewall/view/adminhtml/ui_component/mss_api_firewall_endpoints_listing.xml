@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<listing xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <argument name="data" xsi:type="array"><item name="js_config" xsi:type="array"><item name="provider" xsi:type="string">mss_api_firewall_endpoints_listing.mss_api_firewall_endpoints_listing_data_source</item></item></argument>
+    <settings><spinner>mss_api_firewall_endpoints_columns</spinner><deps><dep>mss_api_firewall_endpoints_listing.mss_api_firewall_endpoints_listing_data_source</dep></deps></settings>
+    <dataSource name="mss_api_firewall_endpoints_listing_data_source" component="Magento_Ui/js/grid/provider">
+        <settings><storageConfig><param name="indexField" xsi:type="string">entity_id</param></storageConfig><updateUrl path="mui/index/render"/></settings>
+        <aclResource>MSS_SecurityApiFirewall::view</aclResource>
+        <dataProvider class="Magento\Framework\View\Element\UiComponent\DataProvider\DataProvider" name="mss_api_firewall_endpoints_listing_data_source">
+            <settings><requestFieldName>id</requestFieldName><primaryFieldName>entity_id</primaryFieldName></settings>
+        </dataProvider>
+    </dataSource>
+    <listingToolbar name="listing_top">
+        <bookmark name="bookmarks"/><columnsControls name="columns_controls"/><filters name="listing_filters"/><paging name="listing_paging"/>
+    </listingToolbar>
+    <columns name="mss_api_firewall_endpoints_columns">
+        <column name="route_template"><settings><filter>text</filter><label translate="true">Template</label><sorting>asc</sorting></settings></column>
+        <column name="http_method" component="Magento_Ui/js/grid/columns/select"><settings><options class="MSS\SecurityApiFirewall\Ui\Options\Method"/><filter>select</filter><dataType>select</dataType><label translate="true">Method</label></settings></column>
+        <column name="service_class"><settings><filter>text</filter><label translate="true">Service</label><visible>false</visible></settings></column>
+        <column name="service_method"><settings><filter>text</filter><label translate="true">Service method</label><visible>false</visible></settings></column>
+        <column name="acl_resources"><settings><label translate="true">ACL resources</label><visible>false</visible><sortable>false</sortable></settings></column>
+        <column name="access_type" component="Magento_Ui/js/grid/columns/select"><settings><options class="MSS\SecurityApiFirewall\Ui\Options\Access"/><filter>select</filter><dataType>select</dataType><label translate="true">Access</label></settings></column>
+        <column name="is_secure" component="Magento_Ui/js/grid/columns/select"><settings><options class="Magento\Config\Model\Config\Source\Yesno"/><filter>select</filter><dataType>select</dataType><label translate="true">HTTPS</label><visible>false</visible></settings></column>
+        <column name="status" component="Magento_Ui/js/grid/columns/select"><settings><options class="MSS\SecurityApiFirewall\Ui\Options\Status"/><filter>select</filter><dataType>select</dataType><label translate="true">Status</label></settings></column>
+        <column name="endpoint_policy" class="MSS\SecurityApiFirewall\Ui\Column\PolicyState"><settings><label translate="true">Endpoint policy</label><sortable>false</sortable></settings></column>
+        <column name="method_policy" class="MSS\SecurityApiFirewall\Ui\Column\PolicyState"><settings><label translate="true">Method policy</label><sortable>false</sortable></settings></column>
+        <column name="guest_policy" class="MSS\SecurityApiFirewall\Ui\Column\PolicyState"><settings><label translate="true">Guest exception</label><sortable>false</sortable></settings></column>
+        <actionsColumn name="actions" class="MSS\SecurityApiFirewall\Ui\Column\EndpointActions"><settings><indexField>entity_id</indexField><label translate="true">Actions</label></settings></actionsColumn>
+    </columns>
+</listing>

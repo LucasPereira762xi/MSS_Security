@@ -14,8 +14,11 @@ class Repository
     private const CACHE_KEY = 'mss_api_firewall_policy_snapshot_v1';
     private const METHOD_TABLE = 'mss_api_firewall_method_policy';
     private const METHOD_CACHE_KEY = 'mss_api_firewall_method_snapshot_v1';
+    private const GUEST_TABLE = 'mss_api_firewall_guest_exception';
+    private const GUEST_CACHE_KEY = 'mss_api_firewall_guest_exception_v1';
     private ?array $lastValid = null;
     private ?array $lastMethodValid = null;
+    private ?array $lastGuestValid = null;
 
     public function __construct(private ResourceConnection $resource, private CacheInterface $cache,
         private RecordPublisherInterface $publisher, private LoggerInterface $logger)
@@ -204,6 +207,95 @@ class Repository
         }
         if ($cacheFailure !== null) {
             throw new \RuntimeException('Method policy saved, but cache invalidation failed', 0, $cacheFailure);
+        }
+        return true;
+    }
+
+    /** @return array<string, bool> */
+    public function guestExceptionSnapshot(): array
+    {
+        if ($this->lastGuestValid !== null) {
+            return $this->lastGuestValid;
+        }
+        try {
+            $cached = $this->cache->load(self::GUEST_CACHE_KEY);
+            if (is_string($cached) && $cached !== '') {
+                $decoded = json_decode($cached, true, 512, JSON_THROW_ON_ERROR);
+                if ($this->validSnapshot($decoded)) {
+                    return $this->lastGuestValid = $decoded;
+                }
+            }
+        } catch (\Throwable $exception) {
+            $this->logger->warning('API firewall guest exception cache unavailable',
+                ['exception_class' => get_class($exception)]);
+        }
+        try {
+            $db = $this->resource->getConnection();
+            $rows = $db->fetchAll($db->select()->from($this->resource->getTableName(self::GUEST_TABLE),
+                ['route_template', 'http_method']));
+            $snapshot = [];
+            foreach ($rows as $row) {
+                $snapshot[$row['route_template'] . '|' . $row['http_method']] = true;
+            }
+            $this->lastGuestValid = $snapshot;
+            try {
+                $this->cache->save(json_encode($snapshot, JSON_THROW_ON_ERROR), self::GUEST_CACHE_KEY, [], 60);
+            } catch (\Throwable $exception) {
+                $this->logger->warning('API firewall guest exception cache write failed',
+                    ['exception_class' => get_class($exception)]);
+            }
+            return $snapshot;
+        } catch (\Throwable $exception) {
+            $this->logger->error('API firewall guest exceptions unavailable',
+                ['exception_class' => get_class($exception)]);
+            $this->reportFailure();
+            return $this->lastGuestValid ?? [];
+        }
+    }
+
+    public function setGuestException(string $template, string $method, bool $excepted, ?int $actorId = null): bool
+    {
+        if ($template === '' || strlen($template) > 1024 || $template[0] !== '/'
+            || strpbrk($template, "?#\\\r\n") !== false
+            || ($method !== '*' && !preg_match('/^[A-Z]+$/D', $method))) {
+            throw new \InvalidArgumentException('Invalid guest exception');
+        }
+        $db = $this->resource->getConnection();
+        $catalog = $this->resource->getTableName('mss_api_firewall_endpoint');
+        $query = $db->select()->from($catalog, ['route_template'])->where('route_template = ?', $template)
+            ->where('access_type = ?', 'anonymous')->where('status = ?', 'present')->limit(1);
+        if ($method !== '*') {
+            $query->where('http_method = ?', $method);
+        }
+        if ($db->fetchOne($query) !== $template) {
+            throw new \InvalidArgumentException('Anonymous route is not present in catalog');
+        }
+        $table = $this->resource->getTableName(self::GUEST_TABLE);
+        $key = hash('sha256', $template . '|' . $method);
+        $exists = $db->fetchOne($db->select()->from($table, ['exception_key'])
+            ->where('exception_key = ?', $key)->limit(1)) !== false;
+        if ($exists === $excepted) {
+            return false;
+        }
+        if ($excepted) {
+            $db->insert($table, ['exception_key' => $key, 'route_template' => $template,
+                'http_method' => $method, 'updated_at' => gmdate('Y-m-d H:i:s')]);
+        } else {
+            $db->delete($table, ['exception_key = ?' => $key]);
+        }
+        $this->lastGuestValid = null;
+        $this->cache->remove(self::GUEST_CACHE_KEY);
+        try {
+            $context = ['actor_type' => 'admin', 'request_path' => $template,
+                'metadata' => ['method' => $method, 'excepted' => $excepted]];
+            if ($actorId !== null && $actorId > 0) {
+                $context['actor_id'] = $actorId;
+            }
+            $this->publisher->publishEvent('MSS_SecurityApiFirewall', 'api.guest.policy_changed',
+                'REST guest exception changed', 'info', $context);
+        } catch (\Throwable $exception) {
+            $this->logger->warning('API firewall guest event publication failed',
+                ['exception_class' => get_class($exception)]);
         }
         return true;
     }

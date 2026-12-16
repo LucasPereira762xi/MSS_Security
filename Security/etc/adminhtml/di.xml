@@ -14,4 +14,22 @@
             </argument>
         </arguments>
     </type>
+    <type name="Magento\Framework\View\Element\UiComponent\DataProvider\CollectionFactory">
+        <arguments><argument name="collections" xsi:type="array">
+            <item name="mss_security_events_listing_data_source" xsi:type="string">MSS\Security\Ui\EventGridCollection</item>
+            <item name="mss_security_notifications_listing_data_source" xsi:type="string">MSS\Security\Ui\NotificationGridCollection</item>
+        </argument></arguments>
+    </type>
+    <virtualType name="MSS\Security\Ui\EventGridCollection" type="Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult">
+        <arguments>
+            <argument name="mainTable" xsi:type="string">mss_security_event</argument>
+            <argument name="identifierName" xsi:type="string">entity_id</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="MSS\Security\Ui\NotificationGridCollection" type="Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult">
+        <arguments>
+            <argument name="mainTable" xsi:type="string">mss_security_notification</argument>
+            <argument name="identifierName" xsi:type="string">entity_id</argument>
+        </arguments>
+    </virtualType>
 </config>

@@ -41,4 +41,13 @@
         <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
         <constraint xsi:type="unique" referenceId="MSS_API_METHOD_POLICY_KEY"><column name="method_key"/></constraint>
     </table>
+    <table name="mss_api_firewall_guest_exception" resource="default" engine="innodb" comment="MSS REST Guest Exceptions">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="exception_key" length="64" nullable="false" comment="Template Method Key"/>
+        <column xsi:type="text" name="route_template" nullable="false" comment="Route Template"/>
+        <column xsi:type="varchar" name="http_method" length="16" nullable="false" comment="HTTP Method Or Star"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" on_update="false" comment="Last Changed UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="MSS_API_GUEST_EXCEPTION_KEY"><column name="exception_key"/></constraint>
+    </table>
 </schema>

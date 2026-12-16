@@ -18,7 +18,7 @@ Somente `MSS_SecurityApiFirewall::view` pode ver a tela; `MSS_SecurityApiFirewal
 
 O Admin mostra o estado efetivo de cada template e um controle para habilitar ou desabilitar **todos os métodos** declarados nesse template. A opção global de enforcement fica na mesma tela e em `Stores > Configuration > MSS > API Firewall`. Mutações são POST com form key, ACL `MSS_SecurityApiFirewall::manage` e confirmação visual. Alterações publicam `api.endpoint.policy_changed` pelo contrato do pai, com ID do administrador quando disponível. A tabela de política possui chave única SHA-256 do template; ausência de linha significa permitido pelo MSS. A configuração `mss_api_firewall/general/enabled` começa em `0` e pode ser forçada para `0` via CLI com `bin/magento config:set mss_api_firewall/general/enabled 0` em uma instalação habilitada. Não ative enforcement em loja real sem homologação.
 
-No REST síncrono, o plugin de `Magento\Webapi\Controller\Rest\RequestValidator::validate()` executa a validação nativa antes de consultar a política. A rota é resolvida pelo roteador Magento e identificada pelo template, sem usar ID concreto ou query string. O veto retorna 403 antes da leitura de parâmetros e da chamada ao serviço. Uma política permitida não autoriza acesso: ACL, autenticação e HTTPS continuam nativos. Rotas desconhecidas e métodos inválidos mantêm as respostas do Magento. O master switch desligado não consulta a tabela de políticas nem publica eventos por requisição.
+No REST síncrono, o plugin de `Magento\Webapi\Controller\Rest\RequestValidator::validate()` executa a validação nativa antes de consultar a política. A rota é resolvida pelo roteador Magento e identificada pelo template, sem usar ID concreto ou query string. O veto retorna 403 com corpo vazio antes da leitura de parâmetros e da chamada ao serviço; o motivo fica apenas nos eventos internos. Uma política permitida não autoriza acesso: ACL, autenticação e HTTPS continuam nativos. Rotas desconhecidas e métodos inválidos mantêm as respostas do Magento. O master switch desligado não consulta a tabela de políticas nem publica eventos por requisição.
 
 O snapshot de políticas é cacheado por 60 segundos e invalidado após alteração no Admin. Se a leitura da política falhar, o firewall usa o último snapshot válido do processo; sem snapshot válido, não acrescenta veto e deixa o Magento decidir. Falhas são registradas sem dados de request e geram evento operacional limitado quando o cache permite. Negativas publicam `api.request.blocked` com motivo `endpoint_disabled`, template e método, no máximo uma vez por minuto por template/método em condições normais de cache. Falha na publicação nunca libera uma negativa já decidida. Se a invalidação de cache falhar depois de uma gravação, a política em cache pode permanecer antiga por até 60 segundos; trate o erro administrativo como sinal para verificar o estado antes de ativar enforcement.
 
@@ -32,12 +32,18 @@ A tabela `mss_api_firewall_method_policy` usa chave SHA-256 de `template|MÉTODO
 
 O adaptador usa `Request::getHttpMethod()`, também usado pelo roteador Magento instalado. Nesta versão, esse método aceita GET, POST, PUT e DELETE; PATCH produz erro nativo e um header `X-HTTP-Method-Override` não altera o método retornado. Testes com o roteador real verificam o header, o erro nativo e rotas PUT/DELETE declaradas. Não se afirma cobertura de métodos ou transportes não aceitos por esse roteador.
 
+## Controle guest REST (Fase 4)
+
+`mss_api_firewall/guest/deny_guest` inicia em `0` e só tem efeito com o switch mestre ligado. Em rotas declaradas `anonymous`, o firewall distingue cliente, administrador e integração autenticados de chamadas sem identidade válida. Exceções por template ou por template e método permitem chamadas guest específicas; elas não superam um veto de endpoint ou método. Alterações são auditadas e o motivo técnico de bloqueio é `guest_denied`.
+
+Ativar a negativa guest sem exceções pode interromper login e checkout por API. Revise primeiro as rotas anônimas usadas pela loja e extensões. O inventário e o teste técnico estão em `docs/superpowers/plans/mss-security-api-firewall-phase-4.md`. Os testes HTTP no Docker isolado cobriram bloqueio, exceção, cliente autenticado, rota `self` e reversão. Não houve compra concluída nem inspeção da tela em sessão Admin autenticada. Os listings de Endpoints, Eventos e Notificações usam UI Components do Magento; ações de alteração usam POST, form key e ACL.
+
 ## Verificação
 
 ```bash
-vendor/bin/phpunit --no-configuration --bootstrap dev/tests/unit/framework/bootstrap.php app/code/MSS/SecurityApiFirewall/Test/Unit --no-coverage
-vendor/bin/phpunit --no-configuration --bootstrap dev/tests/unit/framework/bootstrap.php app/code/MSS/SecurityApiFirewall/Test/Integration --no-coverage
-vendor/bin/phpunit --no-configuration --bootstrap dev/tests/unit/framework/bootstrap.php app/code/MSS/Security/Test/Unit --no-coverage
+php -d auto_prepend_file=app/bootstrap.php vendor/bin/phpunit --no-configuration --bootstrap vendor/autoload.php app/code/MSS/SecurityApiFirewall/Test/Unit
+php -d auto_prepend_file=app/bootstrap.php vendor/bin/phpunit --no-configuration --bootstrap vendor/autoload.php app/code/MSS/SecurityApiFirewall/Test/Integration
+php -d auto_prepend_file=app/bootstrap.php vendor/bin/phpunit --no-configuration --bootstrap vendor/autoload.php app/code/MSS/Security/Test/Unit
 bin/magento module:status MSS_Security MSS_SecurityApiFirewall
 bin/magento config:show mss_api_firewall/general/enabled
 ```

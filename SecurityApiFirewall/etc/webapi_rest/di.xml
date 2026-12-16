@@ -3,4 +3,7 @@
     <type name="Magento\Webapi\Controller\Rest\RequestValidator">
         <plugin name="mss_api_firewall_rest_guard" type="MSS\SecurityApiFirewall\Plugin\Rest\Guard" sortOrder="50"/>
     </type>
+    <type name="Magento\Framework\Webapi\Rest\Response">
+        <plugin name="mss_api_firewall_empty_blocked_response" type="MSS\SecurityApiFirewall\Plugin\Rest\EmptyBlockedResponse"/>
+    </type>
 </config>
