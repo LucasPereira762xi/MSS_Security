@@ -1,0 +1,32 @@
+<?php
+/** @var \Magento\Backend\Block\Template $block */
+$request = $block->getRequest();
+$scope = $request->getParam('ip_scope', 'global');
+$template = $scope === 'global' ? null : $request->getParam('template');
+$method = $scope === 'method' ? $request->getParam('method') : null;
+$context = $template ? ['ip_scope' => $scope, 'template' => $template] : [];
+if ($method) {
+    $context['method'] = $method;
+}
+?>
+<div class="admin__fieldset">
+    <p>
+        <a href="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/endpoint/index')) ?>"><?= $block->escapeHtml(__('Back to endpoints')) ?></a>
+        &nbsp;|&nbsp;
+        <a href="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/ip/edit')) ?>"><?= $block->escapeHtml(__('Global allowlist')) ?></a>
+        &nbsp;|&nbsp;
+        <a href="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/ip/edit', ['type' => 'proxy'])) ?>"><?= $block->escapeHtml(__('Trusted proxies')) ?></a>
+        &nbsp;|&nbsp;
+        <a href="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/ip/edit', ['type' => 'test'] + $context)) ?>"><?= $block->escapeHtml(__('Test IP')) ?></a>
+    </p>
+    <?php if ($template): ?>
+        <p><?= $block->escapeHtml(__('Route: %1 %2', $method ?: '*', $template)) ?></p>
+    <?php endif; ?>
+    <?php if ($request->getParam('type') === 'proxy'): ?>
+        <p><?= $block->escapeHtml(__('Trust only proxy peer networks you control. X-Forwarded-For is ignored unless the socket peer matches. Configure the proxy to append or replace that header.')) ?></p>
+    <?php elseif ($request->getParam('type') === 'test'): ?>
+        <p><?= $block->escapeHtml(__('This preview checks saved IP lists only. It does not save a rule or interpret proxy headers. Other policies and Magento authorization still apply.')) ?></p>
+    <?php else: ?>
+        <p><?= $block->escapeHtml(__('Global, endpoint and method allowlists must all match. Enter one IPv4, IPv6 or CIDR network per line.')) ?></p>
+    <?php endif; ?>
+</div>

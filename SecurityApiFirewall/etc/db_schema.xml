@@ -50,4 +50,26 @@
         <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
         <constraint xsi:type="unique" referenceId="MSS_API_GUEST_EXCEPTION_KEY"><column name="exception_key"/></constraint>
     </table>
+    <table name="mss_api_firewall_ip_policy" resource="default" engine="innodb" comment="MSS REST IP Allowlist Policy">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="policy_key" length="64" nullable="false" comment="Policy Key"/>
+        <column xsi:type="varchar" name="scope" length="16" nullable="false" comment="Global Endpoint Or Method"/>
+        <column xsi:type="text" name="route_template" nullable="true" comment="Route Template"/>
+        <column xsi:type="varchar" name="http_method" length="16" nullable="true" comment="HTTP Method"/>
+        <column xsi:type="text" name="network_list" nullable="false" comment="Canonical Network List JSON"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" on_update="false" comment="Last Changed UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="MSS_API_IP_POLICY_KEY"><column name="policy_key"/></constraint>
+    </table>
+    <table name="mss_api_firewall_integration_policy" resource="default" engine="innodb" comment="MSS REST Integration Policy">
+        <column xsi:type="varchar" name="policy_key" length="64" nullable="false" comment="Policy Key"/>
+        <column xsi:type="varchar" name="scope" length="16" nullable="false" comment="Endpoint Or Method"/>
+        <column xsi:type="text" name="route_template" nullable="false" comment="Route Template"/>
+        <column xsi:type="varchar" name="http_method" length="16" nullable="true" comment="HTTP Method"/>
+        <column xsi:type="varchar" name="mode" length="16" nullable="false" comment="Any Or Allowlist"/>
+        <column xsi:type="text" name="integration_ids" nullable="false" comment="Integration IDs JSON"/>
+        <column xsi:type="smallint" name="integration_only" unsigned="true" nullable="false" default="0" comment="Require Integration Actor"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" on_update="false" comment="Last Changed UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="policy_key"/></constraint>
+    </table>
 </schema>

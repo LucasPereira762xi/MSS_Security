@@ -87,9 +87,137 @@ class AdminPolicySaveTest extends TestCase
             $this->createMock(AuthSession::class)))->execute();
     }
 
-    private function context(RequestInterface $request): Context
+    public function testIpPolicyUsesValidatedAdminPost(): void
     {
+        $repository = $this->createMock(Repository::class);
+        $repository->expects(self::once())->method('setIpPolicy')
+            ->with('method', '/V1/test', 'GET', 'allowlist', '192.0.2.0/24', null);
+        $request = $this->createMock(RequestInterface::class);
+        $request->method('getParam')->willReturnMap([
+            ['scope', null, 'ip_policy'], ['ip_scope', null, 'method'],
+            ['template', null, '/V1/test'], ['method', null, 'GET'],
+            ['mode', null, 'allowlist'], ['networks', null, '192.0.2.0/24'],
+        ]);
+        $validator = $this->createMock(FormKeyValidator::class);
+        $validator->method('validate')->willReturn(true);
+        (new Save($this->context($request), $validator, $repository, $this->createMock(Settings::class),
+            $this->createMock(RecordPublisherInterface::class), new NullLogger(),
+            $this->createMock(AuthSession::class)))->execute();
+    }
+
+    public function testUiFormGlobalPolicyNormalizesEmptyContextAndReturnsToEditor(): void
+    {
+        $repository = $this->createMock(Repository::class);
+        $repository->expects(self::once())->method('setIpPolicy')
+            ->with('global', null, null, 'allowlist', '192.0.2.8', null);
+        $request = $this->createMock(RequestInterface::class);
+        $request->method('getParam')->willReturnMap([
+            ['scope', null, 'ip_policy'], ['ip_scope', null, 'global'],
+            ['template', null, ''], ['method', null, ''],
+            ['mode', null, 'allowlist'], ['networks', null, '192.0.2.8'],
+        ]);
+        $validator = $this->createMock(FormKeyValidator::class);
+        $validator->method('validate')->willReturn(true);
         $redirect = $this->createMock(Redirect::class);
+        $redirect->expects(self::once())->method('setPath')
+            ->with('mss_api_firewall/ip/edit', ['type' => 'policy', 'ip_scope' => 'global'])
+            ->willReturnSelf();
+        (new Save($this->context($request, $redirect), $validator, $repository,
+            $this->createMock(Settings::class), $this->createMock(RecordPublisherInterface::class),
+            new NullLogger(), $this->createMock(AuthSession::class)))->execute();
+    }
+
+    public function testProxyConfigurationUsesValidatedAdminPost(): void
+    {
+        $settings = $this->createMock(Settings::class);
+        $settings->expects(self::once())->method('setTrustedProxyNetworks')->with('10.0.0.0/8');
+        $request = $this->createMock(RequestInterface::class);
+        $request->method('getParam')->willReturnMap([
+            ['scope', null, 'ip_proxy'], ['networks', null, '10.0.0.0/8'],
+        ]);
+        $validator = $this->createMock(FormKeyValidator::class);
+        $validator->method('validate')->willReturn(true);
+        (new Save($this->context($request), $validator, $this->createMock(Repository::class), $settings,
+            $this->createMock(RecordPublisherInterface::class), new NullLogger(),
+            $this->createMock(AuthSession::class)))->execute();
+    }
+
+    public function testIpPreviewDoesNotChangePolicy(): void
+    {
+        $repository = $this->createMock(Repository::class);
+        $repository->expects(self::once())->method('testIp')
+            ->with('192.0.2.8', '/V1/test', 'GET')->willReturn(true);
+        $repository->expects(self::never())->method('setIpPolicy');
+        $request = $this->createMock(RequestInterface::class);
+        $request->method('getParam')->willReturnMap([
+            ['scope', null, 'ip_test'], ['ip_address', null, '192.0.2.8'],
+            ['template', null, '/V1/test'], ['method', null, 'GET'],
+        ]);
+        $validator = $this->createMock(FormKeyValidator::class);
+        $validator->method('validate')->willReturn(true);
+        (new Save($this->context($request), $validator, $repository, $this->createMock(Settings::class),
+            $this->createMock(RecordPublisherInterface::class), new NullLogger(),
+            $this->createMock(AuthSession::class)))->execute();
+    }
+
+    public function testIntegrationPolicyUsesValidatedAdminPost(): void
+    {
+        $repository = $this->createMock(Repository::class);
+        $repository->expects(self::once())->method('setIntegrationPolicy')
+            ->with('method', '/V1/test', 'GET', 'allowlist', [7, 9], true, null);
+        $params = ['scope' => 'integration_policy', 'integration_scope' => 'method',
+            'template' => '/V1/test', 'method' => 'GET', 'mode' => 'allowlist',
+            'integration_ids' => ['7', '9'], 'integration_only' => '1'];
+        $request = $this->createMock(RequestInterface::class);
+        $request->method('getParam')->willReturnCallback(
+            static fn ($key, $default = null) => $params[$key] ?? $default);
+        $validator = $this->createMock(FormKeyValidator::class);
+        $validator->method('validate')->willReturn(true);
+        $redirect = $this->createMock(Redirect::class);
+        $redirect->expects(self::once())->method('setPath')
+            ->with('mss_api_firewall/integration/edit',
+                ['integration_scope' => 'method', 'template' => '/V1/test', 'method' => 'GET'])
+            ->willReturnSelf();
+        (new Save($this->context($request, $redirect), $validator, $repository,
+            $this->createMock(Settings::class), $this->createMock(RecordPublisherInterface::class),
+            new NullLogger(), $this->createMock(AuthSession::class)))->execute();
+    }
+
+    public function testInvalidFormKeyCannotChangeIntegrationPolicy(): void
+    {
+        $repository = $this->createMock(Repository::class);
+        $repository->expects(self::never())->method('setIntegrationPolicy');
+        $request = $this->createMock(RequestInterface::class);
+        $request->method('getParam')->willReturnCallback(
+            static fn ($key, $default = null) => $key === 'scope' ? 'integration_policy' : $default);
+        $validator = $this->createMock(FormKeyValidator::class);
+        $validator->method('validate')->willReturn(false);
+        (new Save($this->context($request), $validator, $repository,
+            $this->createMock(Settings::class), $this->createMock(RecordPublisherInterface::class),
+            new NullLogger(), $this->createMock(AuthSession::class)))->execute();
+    }
+
+    public function testAnyIntegrationModeClearsStaleSelection(): void
+    {
+        $repository = $this->createMock(Repository::class);
+        $repository->expects(self::once())->method('setIntegrationPolicy')
+            ->with('endpoint', '/V1/test', null, 'any', [], false, null);
+        $params = ['scope' => 'integration_policy', 'integration_scope' => 'endpoint',
+            'template' => '/V1/test', 'method' => '', 'mode' => 'any',
+            'integration_ids' => [7], 'integration_only' => 0];
+        $request = $this->createMock(RequestInterface::class);
+        $request->method('getParam')->willReturnCallback(
+            static fn ($key, $default = null) => $params[$key] ?? $default);
+        $validator = $this->createMock(FormKeyValidator::class);
+        $validator->method('validate')->willReturn(true);
+        (new Save($this->context($request), $validator, $repository,
+            $this->createMock(Settings::class), $this->createMock(RecordPublisherInterface::class),
+            new NullLogger(), $this->createMock(AuthSession::class)))->execute();
+    }
+
+    private function context(RequestInterface $request, ?Redirect $redirect = null): Context
+    {
+        $redirect = $redirect ?? $this->createMock(Redirect::class);
         $redirect->method('setPath')->willReturnSelf();
         $factory = $this->createMock(RedirectFactory::class);
         $factory->method('create')->willReturn($redirect);

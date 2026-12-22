@@ -1,5 +1,22 @@
 # MSS Security API Firewall — progresso
 
+## Resumo em 22/12/2026
+
+- Fases 1–4: implementação presente; ver as lacunas de homologação nas seções abaixo. Fases 7–11: não iniciadas.
+- Fase 5: código de allowlist de IP, testes e matriz HTTP técnica documentados em `docs/superpowers/evidence/mss-api-firewall-phase-5.txt`. Ainda sem `setup:upgrade` completo e sem verificação da UI em sessão Admin autenticada. O gate continua aberto. As mudanças da Fase 5 permanecem locais e sem commit.
+- Rechecagem posterior do banco em 22/12: `mss_api_firewall_ip_policy` está presente com sete colunas previstas e zero linhas. O registro de 16/12 dizia que a tabela temporária daquele teste havia sido removida; não há evidência aqui de quando ou como a tabela atual foi criada. `mss_api_firewall_integration_policy` ainda está ausente e `setup:db:status` continua pendente.
+- Fase 6: início autorizado pelo pedido de 22/12/2026; restrições por integração autenticada serão implementadas sem ativar o firewall. O plano de execução local da fase será registrado separadamente.
+- Rechecagem em 22/12: `module:status` mostrou pai e filho habilitados; `config:show mss_api_firewall/general/enabled` retornou `0`; `setup:db:status` indicou schema desatualizado; PHPUnit Unit do filho passou com 55 testes e 154 assertions. Nenhuma regra foi alterada nessa rechecagem.
+
+## Fase 6 — restrições por integração autenticada (22/12/2026)
+
+- Estado: implementação local em validação, sobre as alterações ainda sem commit da Fase 5. Plano local em `docs/superpowers/plans/2026-12-22-api-firewall-phase-6.md`. Gate de homologação aberto.
+- Arquitetura: `UserContextInterface` fornece tipo/ID autenticados após `RequestValidator`; o motor aplica regras cumulativas por endpoint e método depois de endpoint, método, guest e IP. `allowlist` filtra integrações e `integration_only` é separado e opt-in. `Directory` lê somente ID/nome/status da tabela nativa `integration`; o serviço Magento `IntegrationServiceInterface::get()` não foi usado porque carrega credenciais OAuth. O status é consultado no momento da decisão, evitando aceitar ID que ficou inativo após salvar a regra.
+- Persistência: tabela própria `mss_api_firewall_integration_policy`, snapshot cacheado por 60 segundos e invalidado após POST Admin. Alterações publicam `api.integration.policy_changed` pelo contrato do pai, sem token/segredo. A tabela ainda não foi instalada via `setup:upgrade` completo.
+- TDD: `IntegrationPolicyEngineTest` falhou antes da implementação para integração fora da lista, `integration_only`, integração inativa e ID ausente; depois passou. `IntegrationPolicyRepositoryTest` começou com classe ausente e passou com tabela temporária. Testes de POST, formulário e ações Admin começaram RED e terminaram GREEN. Um teste novo do guard teve falha confirmada com identidade deliberadamente removida e passou após restauração. A consulta de estado repetida nas duas regras foi identificada por RED e reduzida a uma consulta por request.
+- Verificação técnica: Unit filho 69 testes/182 assertions, Integration filho 11/109, Unit pai 63/177; ver `docs/superpowers/evidence/mss-api-firewall-phase-6.txt`. XMLs validados pelos XSDs Magento; `setup:di:compile` concluiu; formulário UI Component instanciado na área adminhtml por CLI; seletor consultou sete integrações ativas sem imprimir nomes. Switch global `0`.
+- Pendente: `setup:upgrade` normal devido a migrações alheias já pendentes, sessão Admin autenticada e teste HTTP com duas integrações reais, integração revogada e usuário comum. ERP/checkout e async/bulk continuam não homologados. Não ativar enforcement por causa desta implementação.
+
 ## Fase 1 — descoberta REST
 
 - Estado: implementação local em validação; instalação e UI ainda não homologadas.

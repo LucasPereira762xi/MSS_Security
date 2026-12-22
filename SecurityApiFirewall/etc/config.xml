@@ -1,4 +1,4 @@
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
-    <default><mss_api_firewall><general><enabled>0</enabled></general><guest><deny_guest>0</deny_guest></guest></mss_api_firewall></default>
+    <default><mss_api_firewall><general><enabled>0</enabled></general><guest><deny_guest>0</deny_guest></guest><ip><trusted_proxies></trusted_proxies></ip></mss_api_firewall></default>
 </config>

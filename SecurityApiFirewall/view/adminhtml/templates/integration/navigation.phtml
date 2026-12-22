@@ -1,0 +1,12 @@
+<?php
+/** @var \Magento\Backend\Block\Template $block */
+$request = $block->getRequest();
+$template = (string) $request->getParam('template', '');
+$method = $request->getParam('integration_scope') === 'method'
+    ? (string) $request->getParam('method', '') : '*';
+?>
+<div class="admin__fieldset">
+    <p><a href="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/endpoint/index')) ?>"><?= $block->escapeHtml(__('Back to endpoints')) ?></a></p>
+    <p><?= $block->escapeHtml(__('Route: %1 %2', $method, $template)) ?></p>
+    <p><?= $block->escapeHtml(__('An allowlist restricts authenticated integrations only. Integration only also rejects customers, administrators and guests. Magento ACL remains in effect.')) ?></p>
+</div>

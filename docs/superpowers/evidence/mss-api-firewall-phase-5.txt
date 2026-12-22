@@ -1,0 +1,89 @@
+Fase 5 — Whitelist de IPs — evidência técnica parcial
+Data: 16/12/2026 (America/Sao_Paulo)
+Ambiente: Docker isolado docker-magento-php81, PHP 8.1, Magento instalado.
+
+Estado inicial:
+- Branch MSS: feat/security-record-publisher; working tree limpa antes da fase.
+- Serviços ativos: db, phpfpm, redis. O serviço app estava parado.
+- Suite unitária do filho antes da fase: 34 testes, 90 assertions, OK.
+- Compose padrão usa volume appdata, sem bind mount de src/app/code. Arquivos alterados
+  foram copiados para o phpfpm isolado antes dos testes; o repositório fonte mantém as mudanças.
+
+TDD observado:
+- IpRulesTest: 5 erros por classes inexistentes; depois 5 testes, 16 assertions, OK.
+- IpPolicyEngineTest: 4 erros por API de Settings ausente; depois 4 testes, 10 assertions, OK.
+- IpPolicyRepositoryTest: método ipSnapshot ausente; depois teste verde com tabela temporária.
+- AdminPolicySaveTest: chamadas setIpPolicy/setTrustedProxyNetworks ausentes; depois verde.
+- IpPreviewTest: método testIp ausente; depois verde.
+- UiGridActionsTest: ações e estado IP ausentes; depois verde.
+- Falha de invalidação de cache: antes retornou "cache down" sem auditoria;
+  depois a alteração foi auditada e o erro administrativo informou que a política foi salva.
+
+Verificação final no phpfpm isolado:
+  vendor/bin/phpunit --no-configuration --bootstrap dev/tests/unit/framework/bootstrap.php
+    app/code/MSS/SecurityApiFirewall/Test/Unit --no-coverage
+  OK (51 tests, 135 assertions)
+
+  vendor/bin/phpunit --no-configuration --bootstrap dev/tests/unit/framework/bootstrap.php
+    app/code/MSS/SecurityApiFirewall/Test/Integration --no-coverage
+  OK (10 tests, 92 assertions)
+
+  vendor/bin/phpunit --no-configuration --bootstrap dev/tests/unit/framework/bootstrap.php
+    app/code/MSS/Security/Test/Unit --no-coverage
+  OK (63 tests, 177 assertions)
+
+  git diff --check: sem erros.
+  PHP lint dos arquivos PHP modificados: sem erros.
+  db_schema.xml e UI Component XML: DOMDocument parseou ambos.
+
+Reparo reversível do ambiente isolado e teste HTTP:
+- O volume appdata inicialmente não continha módulos de app/code presentes no repositório.
+  Isso causava falha no CLI por Amasty\Base\Model\FlagRepository ausente e HTTP 500
+  por Plumrocket\Base\Model\Utils\Config ausente. Sincronizar app/code no volume
+  resolveu ambos; a chamada REST sem firewall respondeu 400 nativo.
+- setup:db:status então apontou schema e patches pendentes. O setup:upgrade --dry-run=1
+  concluiu com OpenSearch ativo e gerou var/log/dry-run-installation.log. O SQL inclui
+  CREATE TABLE mss_api_firewall_ip_policy e mais 57 operações de schema não relacionadas,
+  além de patches de dados. O status continuou pendente depois do dry-run.
+- Para isolar a fase, somente mss_api_firewall_ip_policy foi criada temporariamente
+  no banco Docker, com colunas do SQL gerado. Switch original = 0; a rota
+  /V1/customers já estava desabilitada e foi habilitada só para esta matriz.
+- Chamada: POST /rest/V1/customers, Host stage-saas.tezus.net.br,
+  Content-Type application/json, corpo {}. Peer real observado no log Nginx: ::1.
+  Allowlist ::1 => HTTP/2 400, resposta nativa Magento (campo customer obrigatório).
+  Allowlist 192.0.2.8 => HTTP/2 403, corpo vazio.
+  Allowlist 192.0.2.8 + X-Forwarded-For: 192.0.2.8 => HTTP/2 403, corpo vazio.
+- Após a matriz, /V1/customers foi novamente desabilitada; switch = 0;
+  proxies confiáveis = vazio; guest deny = 0; tabela temporária ausente.
+  Inspeção final: table_exists=0, enabled=0, endpoint=false, ip=[], proxies="".
+- bin/magento setup:di:compile concluiu: "Generated code and dependency injection
+  configuration successfully."
+
+Pendente para homologação de instalação/Admin:
+- setup:upgrade completo não foi aplicado porque o dry-run inclui 57 operações
+  de schema e patches de dados fora da Fase 5. O teste HTTP usou tabela temporária.
+- Tela Admin autenticada, interações do UI Component e ACL real ainda não foram
+  verificadas no navegador.
+- Serviços app e elasticsearch foram parados novamente após os testes;
+  nginx.conf voltou ao estado anterior e o script temporário foi removido.
+
+Correção de UI solicitada após a primeira implementação:
+- Os formulários de IP em textarea acima da grade REST Endpoints foram removidos.
+- A rota Admin mss_api_firewall/ip/edit usa um formulário UI Component do Magento,
+  com contextos separados para allowlist, proxies confiáveis e teste de IP.
+- Ações de endpoint/método na grade abrem o editor na rota nova; o POST retorna
+  ao mesmo contexto de edição e normaliza campos ocultos vazios para null.
+- No phpfpm isolado: PHPUnit Unit OK (55 testes, 154 assertions).
+- PHPUnit Integration OK (10 testes, 92 assertions) e setup:di:compile concluiu
+  com "Generated code and dependency injection configuration successfully".
+- O XSD do UI Component foi validado pelo Magento, sem erros. O componente real
+  foi instanciado na área adminhtml com dados globais; em teste, mode/networks
+  ficaram ocultos e ip_address visível; em proxies, só networks ficou visível.
+- A navegação Admin autenticada e o envio pelo navegador ainda precisam ser
+  conferidos em um ambiente com setup:upgrade controlado.
+
+Próxima verificação em ambiente corrigido:
+1. Isolar ou revisar as outras 57 operações de schema e patches de dados antes
+   de aplicar setup:upgrade no Docker; validar a tabela instalada pelo Magento.
+2. Verificar a tela Admin autenticada e ACL de gestão do editor/teste de IP.
+3. Parar no gate da Fase 5. Não iniciar Fase 6.

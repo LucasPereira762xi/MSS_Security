@@ -24,6 +24,8 @@
         <column name="endpoint_policy" class="MSS\SecurityApiFirewall\Ui\Column\PolicyState"><settings><label translate="true">Endpoint policy</label><sortable>false</sortable></settings></column>
         <column name="method_policy" class="MSS\SecurityApiFirewall\Ui\Column\PolicyState"><settings><label translate="true">Method policy</label><sortable>false</sortable></settings></column>
         <column name="guest_policy" class="MSS\SecurityApiFirewall\Ui\Column\PolicyState"><settings><label translate="true">Guest exception</label><sortable>false</sortable></settings></column>
+        <column name="ip_policy" class="MSS\SecurityApiFirewall\Ui\Column\PolicyState"><settings><label translate="true">IP policy</label><sortable>false</sortable></settings></column>
+        <column name="integration_policy" class="MSS\SecurityApiFirewall\Ui\Column\PolicyState"><settings><label translate="true">Integration policy</label><sortable>false</sortable></settings></column>
         <actionsColumn name="actions" class="MSS\SecurityApiFirewall\Ui\Column\EndpointActions"><settings><indexField>entity_id</indexField><label translate="true">Actions</label></settings></actionsColumn>
     </columns>
 </listing>

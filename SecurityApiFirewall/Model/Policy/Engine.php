@@ -3,7 +3,10 @@ declare(strict_types=1);
 
 namespace MSS\SecurityApiFirewall\Model\Policy;
 
+use Magento\Authorization\Model\UserContextInterface;
 use MSS\SecurityApiFirewall\Model\Settings;
+use MSS\SecurityApiFirewall\Model\Ip\ClientIpResolver;
+use MSS\SecurityApiFirewall\Model\Ip\Networks;
 
 class Engine
 {
@@ -29,6 +32,53 @@ class Engine
             if (!($exceptions[$context->template() . '|*'] ?? false)
                 && !($exceptions[$context->template() . '|' . $context->method()] ?? false)) {
                 return new Decision(false, 'guest_denied', 403);
+            }
+        }
+        $ipPolicies = $this->repository->ipSnapshot();
+        $applicable = [];
+        foreach (['global', $context->template() . '|*', $context->template() . '|' . $context->method()] as $key) {
+            if (isset($ipPolicies[$key])) {
+                $applicable[] = $ipPolicies[$key];
+            }
+        }
+        if ($applicable !== []) {
+            try {
+                $proxyConfig = $this->settings->trustedProxyNetworks();
+                $proxies = trim($proxyConfig) === '' ? [] : Networks::parse($proxyConfig);
+                $ip = ClientIpResolver::resolve($context->peerIp(), $context->forwardedFor(), $proxies);
+            } catch (\InvalidArgumentException $exception) {
+                $ip = null;
+            }
+            foreach ($applicable as $networks) {
+                if ($ip === null || !Networks::contains($networks, $ip)) {
+                    return new Decision(false, 'ip_not_allowed', 403);
+                }
+            }
+        }
+        $integrationPolicies = $this->repository->integrationSnapshot();
+        $activeIntegration = null;
+        foreach ([$context->template() . '|*', $context->template() . '|' . $context->method()] as $key) {
+            if (!isset($integrationPolicies[$key])) {
+                continue;
+            }
+            $rule = $integrationPolicies[$key];
+            $isIntegration = $context->actorType() === UserContextInterface::USER_TYPE_INTEGRATION;
+            if (!$isIntegration) {
+                if ($rule['integration_only']) {
+                    return new Decision(false, 'integration_denied', 403);
+                }
+                continue;
+            }
+            $id = $context->actorId();
+            if ($id === null || $id <= 0) {
+                return new Decision(false, 'integration_denied', 403);
+            }
+            if ($activeIntegration === null) {
+                $activeIntegration = $this->repository->isActiveIntegration($id);
+            }
+            if (!$activeIntegration
+                || ($rule['mode'] === 'allowlist' && !in_array($id, $rule['ids'], true))) {
+                return new Decision(false, 'integration_denied', 403);
             }
         }
         return new Decision(true, 'no_mss_veto', 0);

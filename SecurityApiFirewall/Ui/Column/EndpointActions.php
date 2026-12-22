@@ -54,6 +54,26 @@ class EndpointActions extends Column
                                 'method' => $exceptionMethod, 'enabled' => $excepted ? '0' : '1']);
                     }
                 }
+                $actions['ip_endpoint'] = [
+                    'href' => $this->urlBuilder->getUrl('mss_api_firewall/ip/edit',
+                        ['ip_scope' => 'endpoint', 'template' => $template]),
+                    'label' => (string) __('Edit endpoint IP allowlist'),
+                ];
+                $actions['ip_method'] = [
+                    'href' => $this->urlBuilder->getUrl('mss_api_firewall/ip/edit',
+                        ['ip_scope' => 'method', 'template' => $template, 'method' => $method]),
+                    'label' => (string) __('Edit method IP allowlist'),
+                ];
+                $actions['integration_endpoint'] = [
+                    'href' => $this->urlBuilder->getUrl('mss_api_firewall/integration/edit',
+                        ['integration_scope' => 'endpoint', 'template' => $template]),
+                    'label' => (string) __('Edit endpoint integrations'),
+                ];
+                $actions['integration_method'] = [
+                    'href' => $this->urlBuilder->getUrl('mss_api_firewall/integration/edit',
+                        ['integration_scope' => 'method', 'template' => $template, 'method' => $method]),
+                    'label' => (string) __('Edit method integrations'),
+                ];
             }
             $item[$this->getData('name')] = $actions;
         }

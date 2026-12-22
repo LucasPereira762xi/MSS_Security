@@ -13,6 +13,7 @@ use Magento\Webapi\Controller\Rest\Router\Route;
 use MSS\SecurityApiFirewall\Model\Policy\Decision;
 use MSS\SecurityApiFirewall\Model\Policy\Engine;
 use MSS\SecurityApiFirewall\Model\Settings;
+use MSS\SecurityApiFirewall\Model\Policy\Repository;
 use MSS\SecurityApiFirewall\Plugin\Rest\Guard;
 use MSS\SecurityApiFirewall\Model\BlockEventPublisher;
 use PHPUnit\Framework\TestCase;
@@ -118,6 +119,25 @@ class RestGuardTest extends TestCase
             $this->createMock(RequestValidator::class), static function (): void {});
     }
 
+    public function testAuthenticatedIntegrationIdentityComesFromNativeContext(): void
+    {
+        $nativeValidated = false;
+        $engine = $this->createMock(Engine::class);
+        $engine->method('evaluate')->willReturnCallback(static function ($context) use (&$nativeValidated): Decision {
+            self::assertTrue($nativeValidated);
+            self::assertSame(UserContextInterface::USER_TYPE_INTEGRATION, $context->actorType());
+            self::assertSame(7, $context->actorId());
+            return new Decision(true, 'no_mss_veto', 0);
+        });
+        $identity = $this->createMock(UserContextInterface::class);
+        $identity->method('getUserType')->willReturn(UserContextInterface::USER_TYPE_INTEGRATION);
+        $identity->method('getUserId')->willReturn(7);
+        $this->identityGuard($engine, $identity, ['anonymous'])->aroundValidate(
+            $this->createMock(RequestValidator::class), static function () use (&$nativeValidated): void {
+                $nativeValidated = true;
+            });
+    }
+
     public function testSelfRouteRemainsProtected(): void
     {
         $engine = $this->createMock(Engine::class);
@@ -128,6 +148,35 @@ class RestGuardTest extends TestCase
         $this->expectExceptionObject($native);
         $this->identityGuard($engine, $identity, ['self'])->aroundValidate(
             $this->createMock(RequestValidator::class), static function () use ($native): void { throw $native; });
+    }
+
+    public function testIpDeniedBeforeServiceAndSpoofedHeaderIgnored(): void
+    {
+        $settings = $this->createMock(Settings::class);
+        $settings->method('isEnabled')->willReturn(true);
+        $settings->method('trustedProxyNetworks')->willReturn('10.0.0.0/8');
+        $repository = $this->createMock(Repository::class);
+        $repository->method('snapshot')->willReturn([]);
+        $repository->method('methodSnapshot')->willReturn([]);
+        $repository->method('ipSnapshot')->willReturn(['global' => ['192.0.2.0/24']]);
+        $request = $this->createMock(Request::class);
+        $request->method('getHttpMethod')->willReturn('GET');
+        $request->method('getServer')->willReturnCallback(static function ($key) {
+            return ['REMOTE_ADDR' => '198.51.100.9', 'HTTP_X_FORWARDED_FOR' => '192.0.2.8'][$key] ?? null;
+        });
+        $router = $this->createMock(Router::class);
+        $router->method('match')->willReturn(new Route('/V1/test'));
+        $guard = new Guard($settings, new Engine($settings, $repository), $router, $request,
+            $this->createMock(BlockEventPublisher::class), $this->createMock(UserContextInterface::class));
+        $serviceCalls = 0;
+        try {
+            $guard->aroundValidate($this->createMock(RequestValidator::class), static function (): void {});
+            ++$serviceCalls;
+            self::fail('Spoofed header reached the service');
+        } catch (WebapiException $exception) {
+            self::assertSame(403, $exception->getHttpCode());
+        }
+        self::assertSame(0, $serviceCalls);
     }
 
     private function identityGuard(Engine $engine, UserContextInterface $identity, array $resources): Guard

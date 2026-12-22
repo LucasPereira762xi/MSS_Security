@@ -56,9 +56,11 @@ class PolicyEngineTest extends TestCase
         $settings = $this->createMock(Settings::class);
         $settings->method('isEnabled')->willReturn(true);
         $repository = $this->getMockBuilder(Repository::class)->disableOriginalConstructor()
-            ->onlyMethods(['snapshot', 'methodSnapshot'])->getMock();
+            ->onlyMethods(['snapshot', 'methodSnapshot', 'ipSnapshot', 'integrationSnapshot'])->getMock();
         $repository->method('snapshot')->willReturn([]);
         $repository->method('methodSnapshot')->willReturn(['/V1/test|GET' => 'allow', '/V1/test|POST' => 'deny']);
+        $repository->method('ipSnapshot')->willReturn([]);
+        $repository->method('integrationSnapshot')->willReturn([]);
         $engine = new Engine($settings, $repository);
 
         self::assertTrue($engine->evaluate(new RequestContext('rest', '/V1/test', 'GET'))->isAllowed());

@@ -24,6 +24,9 @@ class PolicyState extends Column
         $endpointPolicies = $this->policies->snapshot();
         $methodPolicies = $this->policies->methodSnapshot();
         $guestExceptions = $this->policies->guestExceptionSnapshot();
+        $ipPolicies = $this->getData('name') === 'ip_policy' ? $this->policies->ipSnapshot() : [];
+        $integrationPolicies = $this->getData('name') === 'integration_policy'
+            ? $this->policies->integrationSnapshot() : [];
         foreach ($dataSource['data']['items'] as &$item) {
             $template = $item['route_template'];
             $method = $item['http_method'];
@@ -38,6 +41,32 @@ class PolicyState extends Column
                     $value = $item['access_type'] !== 'anonymous' ? __('Not applicable') :
                         (($guestExceptions[$template . '|*'] ?? false) ? __('Endpoint exception') :
                             (($guestExceptions[$template . '|' . $method] ?? false) ? __('Method exception') : __('None')));
+                    break;
+                case 'ip_policy':
+                    $parts = [];
+                    if (isset($ipPolicies['global'])) {
+                        $parts[] = (string) __('Global');
+                    }
+                    if (isset($ipPolicies[$template . '|*'])) {
+                        $parts[] = (string) __('Endpoint');
+                    }
+                    if (isset($ipPolicies[$template . '|' . $method])) {
+                        $parts[] = (string) __('Method');
+                    }
+                    $value = $parts ? implode(' + ', $parts) : __('Any IP');
+                    break;
+                case 'integration_policy':
+                    $parts = [];
+                    foreach (['Endpoint' => $template . '|*', 'Method' => $template . '|' . $method] as $label => $key) {
+                        if (!isset($integrationPolicies[$key])) {
+                            continue;
+                        }
+                        $rule = $integrationPolicies[$key];
+                        $parts[] = (string) __($label) . ': '
+                            . ($rule['mode'] === 'allowlist' ? count($rule['ids']) . ' allowed' : 'any')
+                            . ($rule['integration_only'] ? ', integration only' : '');
+                    }
+                    $value = $parts ? implode(' + ', $parts) : __('Any integration');
                     break;
                 default:
                     $value = '';

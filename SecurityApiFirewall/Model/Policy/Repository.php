@@ -7,6 +7,8 @@ use Magento\Framework\App\CacheInterface;
 use Magento\Framework\App\ResourceConnection;
 use MSS\Security\Api\RecordPublisherInterface;
 use Psr\Log\LoggerInterface;
+use MSS\SecurityApiFirewall\Model\Ip\Networks;
+use MSS\SecurityApiFirewall\Model\Integration\Directory;
 
 class Repository
 {
@@ -16,12 +18,85 @@ class Repository
     private const METHOD_CACHE_KEY = 'mss_api_firewall_method_snapshot_v1';
     private const GUEST_TABLE = 'mss_api_firewall_guest_exception';
     private const GUEST_CACHE_KEY = 'mss_api_firewall_guest_exception_v1';
+    private const IP_TABLE = 'mss_api_firewall_ip_policy';
+    private const IP_CACHE_KEY = 'mss_api_firewall_ip_snapshot_v1';
+    private const INTEGRATION_TABLE = 'mss_api_firewall_integration_policy';
+    private const INTEGRATION_CACHE_KEY = 'mss_api_firewall_integration_snapshot_v1';
     private ?array $lastValid = null;
     private ?array $lastMethodValid = null;
     private ?array $lastGuestValid = null;
+    private ?array $lastIpValid = null;
+    private ?array $lastIntegrationValid = null;
+
+    /** @return array<string, array{mode: string, ids: int[], integration_only: bool}> */
+    public function integrationSnapshot(): array
+    {
+        if ($this->lastIntegrationValid !== null) {
+            return $this->lastIntegrationValid;
+        }
+        try {
+            $cached = $this->cache->load(self::INTEGRATION_CACHE_KEY);
+            if (is_string($cached) && $cached !== '') {
+                $decoded = json_decode($cached, true, 512, JSON_THROW_ON_ERROR);
+                if ($this->validIntegrationSnapshot($decoded)) {
+                    return $this->lastIntegrationValid = $decoded;
+                }
+            }
+        } catch (\Throwable $exception) {
+            $this->logger->warning('API firewall integration policy cache unavailable',
+                ['exception_class' => get_class($exception)]);
+        }
+        try {
+            $db = $this->resource->getConnection();
+            $rows = $db->fetchAll($db->select()->from($this->resource->getTableName(self::INTEGRATION_TABLE),
+                ['scope', 'route_template', 'http_method', 'mode', 'integration_ids', 'integration_only']));
+            $snapshot = [];
+            foreach ($rows as $row) {
+                $key = $row['route_template'] . '|'
+                    . ($row['scope'] === 'endpoint' ? '*' : $row['http_method']);
+                $snapshot[$key] = [
+                    'mode' => $row['mode'],
+                    'ids' => json_decode($row['integration_ids'], true, 512, JSON_THROW_ON_ERROR),
+                    'integration_only' => (bool) $row['integration_only'],
+                ];
+            }
+            if (!$this->validIntegrationSnapshot($snapshot)) {
+                throw new \UnexpectedValueException('Invalid stored integration policy');
+            }
+            $this->lastIntegrationValid = $snapshot;
+            try {
+                $this->cache->save(json_encode($snapshot, JSON_THROW_ON_ERROR),
+                    self::INTEGRATION_CACHE_KEY, [], 60);
+            } catch (\Throwable $exception) {
+                $this->logger->warning('API firewall integration policy cache write failed',
+                    ['exception_class' => get_class($exception)]);
+            }
+            return $snapshot;
+        } catch (\Throwable $exception) {
+            $this->logger->error('API firewall integration policy unavailable',
+                ['exception_class' => get_class($exception)]);
+            $this->reportFailure();
+            return $this->lastIntegrationValid ?? [];
+        }
+    }
+
+    public function isActiveIntegration(int $id): bool
+    {
+        if ($this->directory === null) {
+            return false;
+        }
+        try {
+            return $this->directory->isActive($id);
+        } catch (\Throwable $exception) {
+            $this->logger->error('API firewall integration status unavailable',
+                ['exception_class' => get_class($exception)]);
+            return false;
+        }
+    }
 
     public function __construct(private ResourceConnection $resource, private CacheInterface $cache,
-        private RecordPublisherInterface $publisher, private LoggerInterface $logger)
+        private RecordPublisherInterface $publisher, private LoggerInterface $logger,
+        private ?Directory $directory = null)
     {
     }
 
@@ -296,6 +371,300 @@ class Repository
         } catch (\Throwable $exception) {
             $this->logger->warning('API firewall guest event publication failed',
                 ['exception_class' => get_class($exception)]);
+        }
+        return true;
+    }
+
+    /** @return array<string, string[]> Active allowlists keyed by global, template|*, or template|method. */
+    public function ipSnapshot(): array
+    {
+        if ($this->lastIpValid !== null) {
+            return $this->lastIpValid;
+        }
+        try {
+            $cached = $this->cache->load(self::IP_CACHE_KEY);
+            if (is_string($cached) && $cached !== '') {
+                $decoded = json_decode($cached, true, 512, JSON_THROW_ON_ERROR);
+                if ($this->validIpSnapshot($decoded)) {
+                    return $this->lastIpValid = $decoded;
+                }
+            }
+        } catch (\Throwable $exception) {
+            $this->logger->warning('API firewall IP policy cache unavailable',
+                ['exception_class' => get_class($exception)]);
+        }
+        try {
+            $db = $this->resource->getConnection();
+            $rows = $db->fetchAll($db->select()->from($this->resource->getTableName(self::IP_TABLE),
+                ['scope', 'route_template', 'http_method', 'network_list']));
+            $snapshot = [];
+            foreach ($rows as $row) {
+                $key = $row['scope'] === 'global' ? 'global' :
+                    $row['route_template'] . '|' . ($row['scope'] === 'endpoint' ? '*' : $row['http_method']);
+                $networks = json_decode($row['network_list'], true, 512, JSON_THROW_ON_ERROR);
+                if (!is_array($networks) || !$this->validIpSnapshot([$key => $networks])) {
+                    throw new \UnexpectedValueException('Invalid stored IP policy');
+                }
+                $snapshot[$key] = $networks;
+            }
+            $this->lastIpValid = $snapshot;
+            try {
+                $this->cache->save(json_encode($snapshot, JSON_THROW_ON_ERROR), self::IP_CACHE_KEY, [], 60);
+            } catch (\Throwable $exception) {
+                $this->logger->warning('API firewall IP policy cache write failed',
+                    ['exception_class' => get_class($exception)]);
+            }
+            return $snapshot;
+        } catch (\Throwable $exception) {
+            $this->logger->error('API firewall IP policy unavailable',
+                ['exception_class' => get_class($exception)]);
+            $this->reportFailure();
+            return $this->lastIpValid ?? [];
+        }
+    }
+
+    public function setIpPolicy(string $scope, ?string $template, ?string $method,
+        string $mode, string $networkInput, ?int $actorId = null): bool
+    {
+        if (!in_array($scope, ['global', 'endpoint', 'method'], true)
+            || !in_array($mode, ['any', 'allowlist'], true)) {
+            throw new \InvalidArgumentException('Invalid IP policy');
+        }
+        $networks = $mode === 'allowlist' ? Networks::parse($networkInput) : [];
+        if ($scope === 'global') {
+            if ($template !== null || $method !== null) {
+                throw new \InvalidArgumentException('Invalid global IP policy');
+            }
+            $key = 'global';
+        } else {
+            if ($template === null || $template === '' || strlen($template) > 1024 || $template[0] !== '/'
+                || strpbrk($template, "?#\\\r\n") !== false
+                || ($scope === 'method' && ($method === null || !preg_match('/^[A-Z]+$/D', $method)))
+                || ($scope === 'endpoint' && $method !== null)) {
+                throw new \InvalidArgumentException('Invalid local IP policy');
+            }
+            $key = $template . '|' . ($scope === 'endpoint' ? '*' : $method);
+        }
+        $db = $this->resource->getConnection();
+        if ($scope !== 'global') {
+            $catalog = $this->resource->getTableName('mss_api_firewall_endpoint');
+            $query = $db->select()->from($catalog, ['route_template'])
+                ->where('route_template = ?', $template)->where('status = ?', 'present')->limit(1);
+            if ($scope === 'method') {
+                $query->where('http_method = ?', $method);
+            }
+            if ($db->fetchOne($query) !== $template) {
+                throw new \InvalidArgumentException('Route is not present in catalog');
+            }
+        }
+        $table = $this->resource->getTableName(self::IP_TABLE);
+        $hash = hash('sha256', $key);
+        $stored = $db->fetchOne($db->select()->from($table, ['network_list'])
+            ->where('policy_key = ?', $hash)->limit(1));
+        $encoded = json_encode($networks, JSON_THROW_ON_ERROR);
+        if (($stored === false && $mode === 'any') || $stored === $encoded) {
+            return false;
+        }
+        if ($mode === 'any') {
+            $db->delete($table, ['policy_key = ?' => $hash]);
+        } else {
+            $db->insertOnDuplicate($table, [
+                'policy_key' => $hash, 'scope' => $scope, 'route_template' => $template,
+                'http_method' => $method, 'network_list' => $encoded, 'updated_at' => gmdate('Y-m-d H:i:s'),
+            ], ['scope', 'route_template', 'http_method', 'network_list', 'updated_at']);
+        }
+        $this->lastIpValid = null;
+        $cacheFailure = null;
+        try {
+            $this->cache->remove(self::IP_CACHE_KEY);
+        } catch (\Throwable $exception) {
+            $cacheFailure = $exception;
+            $this->logger->error('API firewall IP policy cache invalidation failed',
+                ['exception_class' => get_class($exception)]);
+        }
+        try {
+            $context = ['actor_type' => 'admin', 'metadata' => [
+                'scope' => $scope, 'mode' => $mode, 'network_count' => count($networks),
+            ]];
+            if ($template !== null) {
+                $context['request_path'] = $template;
+            }
+            if ($method !== null) {
+                $context['request_method'] = $method;
+            }
+            if ($actorId !== null && $actorId > 0) {
+                $context['actor_id'] = $actorId;
+            }
+            $this->publisher->publishEvent('MSS_SecurityApiFirewall', 'api.ip.policy_changed',
+                'REST IP policy changed', 'info', $context);
+        } catch (\Throwable $exception) {
+            $this->logger->warning('API firewall IP policy event publication failed',
+                ['exception_class' => get_class($exception)]);
+        }
+        if ($cacheFailure !== null) {
+            throw new \RuntimeException('IP policy saved, but cache invalidation failed', 0, $cacheFailure);
+        }
+        return true;
+    }
+
+    /** Preview configured allowlists for a literal client IP; does not evaluate proxy headers or mutate rules. */
+    public function testIp(string $ip, ?string $template = null, ?string $method = null): bool
+    {
+        if (filter_var($ip, FILTER_VALIDATE_IP) === false
+            || ($method !== null && $template === null)) {
+            throw new \InvalidArgumentException('Enter a single valid IP address');
+        }
+        $ip = inet_ntop(inet_pton($ip));
+        $policies = $this->ipSnapshot();
+        $keys = ['global'];
+        if ($template !== null) {
+            $keys[] = $template . '|*';
+            if ($method !== null) {
+                $keys[] = $template . '|' . $method;
+            }
+        }
+        foreach ($keys as $key) {
+            if (isset($policies[$key]) && !Networks::contains($policies[$key], $ip)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** @param int[] $ids */
+    public function setIntegrationPolicy(string $scope, string $template, ?string $method,
+        string $mode, array $ids, bool $integrationOnly, ?int $actorId = null): bool
+    {
+        if (!in_array($scope, ['endpoint', 'method'], true)
+            || !in_array($mode, ['any', 'allowlist'], true)
+            || $template === '' || strlen($template) > 1024 || $template[0] !== '/'
+            || strpbrk($template, "?#\\\r\n") !== false
+            || ($scope === 'endpoint' && $method !== null)
+            || ($scope === 'method' && ($method === null || !preg_match('/^[A-Z]+$/D', $method)))) {
+            throw new \InvalidArgumentException('Invalid integration policy');
+        }
+        if (count($ids) > 64 || ($mode === 'allowlist' && $ids === [])
+            || ($mode === 'any' && $ids !== [])
+            || array_values(array_unique($ids)) !== $ids) {
+            throw new \InvalidArgumentException('Invalid integration IDs');
+        }
+        foreach ($ids as $id) {
+            if (!is_int($id) || $id <= 0 || !$this->isActiveIntegration($id)) {
+                throw new \InvalidArgumentException('Integration is not active');
+            }
+        }
+        $db = $this->resource->getConnection();
+        $catalog = $this->resource->getTableName('mss_api_firewall_endpoint');
+        $query = $db->select()->from($catalog, ['route_template'])
+            ->where('route_template = ?', $template)->where('status = ?', 'present')->limit(1);
+        if ($scope === 'method') {
+            $query->where('http_method = ?', $method);
+        }
+        if ($db->fetchOne($query) !== $template) {
+            throw new \InvalidArgumentException('Route is not present in catalog');
+        }
+        $key = $template . '|' . ($scope === 'endpoint' ? '*' : $method);
+        $table = $this->resource->getTableName(self::INTEGRATION_TABLE);
+        $hash = hash('sha256', $key);
+        $existing = $db->fetchRow($db->select()->from($table, ['mode', 'integration_ids', 'integration_only'])
+            ->where('policy_key = ?', $hash)->limit(1));
+        $encoded = json_encode($ids, JSON_THROW_ON_ERROR);
+        $remove = $mode === 'any' && !$integrationOnly;
+        if (($existing === false && $remove)
+            || ($existing !== false && $existing['mode'] === $mode
+                && $existing['integration_ids'] === $encoded
+                && (bool) $existing['integration_only'] === $integrationOnly)) {
+            return false;
+        }
+        if ($remove) {
+            $db->delete($table, ['policy_key = ?' => $hash]);
+        } else {
+            $db->insertOnDuplicate($table, [
+                'policy_key' => $hash, 'scope' => $scope, 'route_template' => $template,
+                'http_method' => $method, 'mode' => $mode, 'integration_ids' => $encoded,
+                'integration_only' => (int) $integrationOnly, 'updated_at' => gmdate('Y-m-d H:i:s'),
+            ], ['scope', 'route_template', 'http_method', 'mode', 'integration_ids',
+                'integration_only', 'updated_at']);
+        }
+        $this->lastIntegrationValid = null;
+        $cacheFailure = null;
+        try {
+            $this->cache->remove(self::INTEGRATION_CACHE_KEY);
+        } catch (\Throwable $exception) {
+            $cacheFailure = $exception;
+            $this->logger->error('API firewall integration policy cache invalidation failed',
+                ['exception_class' => get_class($exception)]);
+        }
+        try {
+            $context = ['actor_type' => 'admin', 'request_path' => $template,
+                'metadata' => ['scope' => $scope, 'mode' => $mode, 'integration_count' => count($ids),
+                    'integration_only' => $integrationOnly]];
+            if ($method !== null) {
+                $context['request_method'] = $method;
+            }
+            if ($actorId !== null && $actorId > 0) {
+                $context['actor_id'] = $actorId;
+            }
+            $this->publisher->publishEvent('MSS_SecurityApiFirewall', 'api.integration.policy_changed',
+                'REST integration policy changed', 'info', $context);
+        } catch (\Throwable $exception) {
+            $this->logger->warning('API firewall integration policy event publication failed',
+                ['exception_class' => get_class($exception)]);
+        }
+        if ($cacheFailure !== null) {
+            throw new \RuntimeException('Integration policy saved, but cache invalidation failed', 0, $cacheFailure);
+        }
+        return true;
+    }
+
+    private function validIntegrationSnapshot($snapshot): bool
+    {
+        if (!is_array($snapshot)) {
+            return false;
+        }
+        foreach ($snapshot as $key => $rule) {
+            if (!is_string($key) || !is_array($rule)
+                || !in_array($rule['mode'] ?? null, ['any', 'allowlist'], true)
+                || !is_array($rule['ids'] ?? null)
+                || !is_bool($rule['integration_only'] ?? null)) {
+                return false;
+            }
+            $ids = $rule['ids'];
+            if (count($ids) > 64 || ($rule['mode'] === 'allowlist' && $ids === [])
+                || ($rule['mode'] === 'any' && $ids !== [])
+                || array_values(array_unique($ids)) !== $ids) {
+                return false;
+            }
+            foreach ($ids as $id) {
+                if (!is_int($id) || $id <= 0) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private function validIpSnapshot($snapshot): bool
+    {
+        if (!is_array($snapshot)) {
+            return false;
+        }
+        foreach ($snapshot as $key => $networks) {
+            if (!is_string($key) || !is_array($networks) || $networks === []) {
+                return false;
+            }
+            foreach ($networks as $network) {
+                if (!is_string($network)) {
+                    return false;
+                }
+            }
+            try {
+                if (Networks::parse(implode("\n", $networks)) !== $networks) {
+                    return false;
+                }
+            } catch (\InvalidArgumentException $exception) {
+                return false;
+            }
         }
         return true;
     }

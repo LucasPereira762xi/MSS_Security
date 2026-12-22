@@ -28,16 +28,22 @@ class Guard
         }
         $route = $this->router->match($this->request);
         $anonymousRoute = in_array('anonymous', $route->getAclResources(), true);
+        $actorType = $this->userContext->getUserType();
+        $actorId = $this->userContext->getUserId();
+        $actorType = is_int($actorType) ? $actorType : null;
+        $actorId = is_numeric($actorId) && (int) $actorId > 0 ? (int) $actorId : null;
         $guestActor = false;
         if ($anonymousRoute && $this->settings->isGuestDenied()) {
-            $type = $this->userContext->getUserType();
-            $id = $this->userContext->getUserId();
-            $guestActor = !in_array($type, [UserContextInterface::USER_TYPE_CUSTOMER,
+            $guestActor = !in_array($actorType, [UserContextInterface::USER_TYPE_CUSTOMER,
                 UserContextInterface::USER_TYPE_ADMIN, UserContextInterface::USER_TYPE_INTEGRATION], true)
-                || (int) $id <= 0;
+                || $actorId === null;
         }
+        $peer = $this->request->getServer('REMOTE_ADDR');
+        $forwardedFor = $this->request->getServer('HTTP_X_FORWARDED_FOR');
         $context = new RequestContext('rest', '/' . ltrim($route->getRoutePath(), '/'),
-            $this->request->getHttpMethod(), $anonymousRoute, $guestActor);
+            $this->request->getHttpMethod(), $anonymousRoute, $guestActor,
+            is_string($peer) ? $peer : null, is_string($forwardedFor) ? $forwardedFor : null,
+            $actorType, $actorId);
         $decision = $this->engine->evaluate($context);
         if (!$decision->isAllowed()) {
             try {

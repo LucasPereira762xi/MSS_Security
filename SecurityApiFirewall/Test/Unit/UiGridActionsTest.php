@@ -35,11 +35,21 @@ class UiGridActionsTest extends TestCase
                 'access_type' => 'anonymous', 'status' => 'stale'],
         ]]];
         $items = $column->prepareDataSource($source)['data']['items'];
-        self::assertCount(5, $items[0]['actions']);
-        foreach ($items[0]['actions'] as $action) {
+        self::assertCount(9, $items[0]['actions']);
+        foreach (array_diff_key($items[0]['actions'], array_flip([
+            'ip_endpoint', 'ip_method', 'integration_endpoint', 'integration_method'])) as $action) {
             self::assertTrue($action['post']);
             self::assertArrayHasKey('confirm', $action);
         }
+        self::assertStringContainsString('ip_scope=endpoint', $items[0]['actions']['ip_endpoint']['href']);
+        self::assertStringContainsString('ip_scope=method', $items[0]['actions']['ip_method']['href']);
+        self::assertStringContainsString('/mss_api_firewall/ip/edit?', $items[0]['actions']['ip_endpoint']['href']);
+        self::assertStringContainsString('/mss_api_firewall/ip/edit?', $items[0]['actions']['ip_method']['href']);
+        self::assertArrayNotHasKey('post', $items[0]['actions']['ip_method']);
+        self::assertStringContainsString('/mss_api_firewall/integration/edit?',
+            $items[0]['actions']['integration_endpoint']['href']);
+        self::assertStringContainsString('integration_scope=method',
+            $items[0]['actions']['integration_method']['href']);
         self::assertSame([], $items[1]['actions']);
 
         $deniedAcl = $this->createMock(AuthorizationInterface::class);
@@ -63,5 +73,18 @@ class UiGridActionsTest extends TestCase
                 $this->createMock(UiComponentFactory::class), $policies, [], ['name' => $name]);
             self::assertSame($expected, $column->prepareDataSource($source)['data']['items'][0][$name]);
         }
+    }
+
+    public function testIpPolicyColumnShowsApplicableLists(): void
+    {
+        $policies = $this->createMock(Repository::class);
+        $policies->method('ipSnapshot')->willReturn([
+            'global' => ['192.0.2.0/24'], '/V1/test|GET' => ['192.0.2.8'],
+        ]);
+        $column = new PolicyState($this->createMock(ContextInterface::class),
+            $this->createMock(UiComponentFactory::class), $policies, [], ['name' => 'ip_policy']);
+        $source = ['data' => ['items' => [['route_template' => '/V1/test', 'http_method' => 'GET',
+            'access_type' => 'restricted']]]];
+        self::assertSame('Global + Method', $column->prepareDataSource($source)['data']['items'][0]['ip_policy']);
     }
 }
