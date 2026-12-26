@@ -5,4 +5,14 @@
             <argument name="directory" xsi:type="object">MSS\SecurityApiFirewall\Model\Integration\Directory</argument>
         </arguments>
     </type>
+    <type name="MSS\SecurityApiFirewall\Model\Policy\Engine">
+        <arguments>
+            <argument name="limiter" xsi:type="object">MSS\SecurityApiFirewall\Model\RateLimit\Limiter</argument>
+        </arguments>
+    </type>
+    <type name="MSS\SecurityApiFirewall\Controller\Adminhtml\Policy\Save">
+        <arguments>
+            <argument name="rateRules" xsi:type="object">MSS\SecurityApiFirewall\Model\RateLimit\RuleRepository</argument>
+        </arguments>
+    </type>
 </config>

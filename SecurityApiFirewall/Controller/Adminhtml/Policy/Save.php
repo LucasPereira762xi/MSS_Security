@@ -8,6 +8,7 @@ use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Data\Form\FormKey\Validator as FormKeyValidator;
 use MSS\SecurityApiFirewall\Model\Policy\Repository;
 use MSS\SecurityApiFirewall\Model\Settings;
+use MSS\SecurityApiFirewall\Model\RateLimit\RuleRepository;
 use MSS\Security\Api\RecordPublisherInterface;
 use Psr\Log\LoggerInterface;
 use Magento\Backend\Model\Auth\Session as AuthSession;
@@ -19,7 +20,7 @@ class Save extends Action implements HttpPostActionInterface
     public function __construct(Action\Context $context, private FormKeyValidator $formKeyValidator,
         private Repository $repository, private Settings $settings,
         private RecordPublisherInterface $publisher, private LoggerInterface $logger,
-        private AuthSession $authSession)
+        private AuthSession $authSession, private ?RuleRepository $rateRules = null)
     {
         parent::__construct($context);
     }
@@ -28,7 +29,16 @@ class Save extends Action implements HttpPostActionInterface
     {
         $scope = $this->getRequest()->getParam('scope');
         $redirect = $this->resultRedirectFactory->create();
-        if ($scope === 'integration_policy') {
+        if ($scope === 'rate_policy') {
+            $params = [];
+            foreach (['rate_scope', 'template', 'method'] as $key) {
+                $value = $this->getRequest()->getParam($key);
+                if (is_string($value) && $value !== '') {
+                    $params[$key] = $value;
+                }
+            }
+            $redirect->setPath('mss_api_firewall/rate/edit', $params);
+        } elseif ($scope === 'integration_policy') {
             $params = [];
             foreach (['integration_scope', 'template', 'method'] as $key) {
                 $value = $this->getRequest()->getParam($key);
@@ -152,6 +162,35 @@ class Save extends Action implements HttpPostActionInterface
                     $this->messageManager->addWarningMessage(__('IP does not match the configured allowlists.'));
                 }
                 return $redirect;
+            } elseif ($scope === 'rate_policy') {
+                $rateScope = $this->getRequest()->getParam('rate_scope');
+                $template = $this->getRequest()->getParam('template');
+                $method = $this->getRequest()->getParam('method');
+                $enabled = $this->getRequest()->getParam('enabled');
+                $enabled = is_int($enabled) ? (string) $enabled : $enabled;
+                $template = $template === '' ? null : $template;
+                $method = $method === '' ? null : $method;
+                if ($this->rateRules === null || !is_string($rateScope)
+                    || ($template !== null && !is_string($template))
+                    || ($method !== null && !is_string($method))
+                    || !in_array($enabled, ['0', '1'], true)) {
+                    throw new \InvalidArgumentException('Invalid rate policy details');
+                }
+                $max = null;
+                $window = null;
+                if ($enabled === '1') {
+                    $maxInput = $this->getRequest()->getParam('max_requests');
+                    $windowInput = $this->getRequest()->getParam('window_seconds');
+                    if (!is_string($maxInput) || !preg_match('/^[1-9][0-9]*$/D', $maxInput)
+                        || !is_string($windowInput) || !preg_match('/^[1-9][0-9]*$/D', $windowInput)
+                        || filter_var($maxInput, FILTER_VALIDATE_INT) === false
+                        || filter_var($windowInput, FILTER_VALIDATE_INT) === false) {
+                        throw new \InvalidArgumentException('Invalid rate limits');
+                    }
+                    $max = (int) $maxInput;
+                    $window = (int) $windowInput;
+                }
+                $this->rateRules->setRule($rateScope, $template, $method, $max, $window, $actorId);
             } elseif ($scope === 'integration_policy') {
                 $integrationScope = $this->getRequest()->getParam('integration_scope');
                 $template = $this->getRequest()->getParam('template');

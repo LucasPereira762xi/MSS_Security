@@ -35,9 +35,10 @@ class UiGridActionsTest extends TestCase
                 'access_type' => 'anonymous', 'status' => 'stale'],
         ]]];
         $items = $column->prepareDataSource($source)['data']['items'];
-        self::assertCount(9, $items[0]['actions']);
+        self::assertCount(11, $items[0]['actions']);
         foreach (array_diff_key($items[0]['actions'], array_flip([
-            'ip_endpoint', 'ip_method', 'integration_endpoint', 'integration_method'])) as $action) {
+            'ip_endpoint', 'ip_method', 'integration_endpoint', 'integration_method',
+            'rate_endpoint', 'rate_method'])) as $action) {
             self::assertTrue($action['post']);
             self::assertArrayHasKey('confirm', $action);
         }
@@ -50,6 +51,8 @@ class UiGridActionsTest extends TestCase
             $items[0]['actions']['integration_endpoint']['href']);
         self::assertStringContainsString('integration_scope=method',
             $items[0]['actions']['integration_method']['href']);
+        self::assertStringContainsString('rate_scope=endpoint', $items[0]['actions']['rate_endpoint']['href']);
+        self::assertStringContainsString('rate_scope=method', $items[0]['actions']['rate_method']['href']);
         self::assertSame([], $items[1]['actions']);
 
         $deniedAcl = $this->createMock(AuthorizationInterface::class);

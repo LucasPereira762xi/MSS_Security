@@ -18,6 +18,7 @@ $confirmation = $block->escapeHtmlAttr(json_encode([
     <div class="mss-content">
         <?php if ($block->canManage()): ?>
             <a class="action-default mss-primary-action" href="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/ip/edit')) ?>"><?= $block->escapeHtml(__('Manage IP allowlists')) ?></a>
+            <a class="action-default mss-primary-action" href="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/rate/edit')) ?>"><?= $block->escapeHtml(__('Manage global rate limit')) ?></a>
             <form method="post" action="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/policy/save')) ?>" data-mage-init="<?= $confirmation ?>">
                 <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->formKey()) ?>">
                 <input type="hidden" name="scope" value="global">

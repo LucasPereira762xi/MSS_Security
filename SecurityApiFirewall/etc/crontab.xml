@@ -1,4 +1,8 @@
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
-    <group id="default"><job name="mss_api_firewall_refresh_catalog" instance="MSS\SecurityApiFirewall\Cron\RefreshCatalog" method="execute"><schedule>0 3 * * *</schedule></job></group>
+    <group id="default">
+        <job name="mss_api_firewall_refresh_catalog" instance="MSS\SecurityApiFirewall\Cron\RefreshCatalog" method="execute"><schedule>0 3 * * *</schedule></job>
+        <job name="mss_api_firewall_purge_rate_buckets" instance="MSS\SecurityApiFirewall\Cron\PurgeRateBuckets" method="execute"><schedule>17 * * * *</schedule></job>
+        <job name="mss_api_firewall_purge_metrics" instance="MSS\SecurityApiFirewall\Cron\PurgeMetrics" method="execute"><schedule>* * * * *</schedule></job>
+    </group>
 </config>

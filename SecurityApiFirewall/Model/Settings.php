@@ -13,6 +13,9 @@ class Settings
     public const ENABLED_PATH = 'mss_api_firewall/general/enabled';
     public const DENY_GUEST_PATH = 'mss_api_firewall/guest/deny_guest';
     public const TRUSTED_PROXIES_PATH = 'mss_api_firewall/ip/trusted_proxies';
+    public const MONITORING_ENABLED_PATH = 'mss_api_firewall/monitoring/enabled';
+    public const OBSERVE_PATH = 'mss_api_firewall/monitoring/observe';
+    public const RETENTION_DAYS_PATH = 'mss_api_firewall/monitoring/retention_days';
 
     public function __construct(private ScopeConfigInterface $config, private WriterInterface $writer,
         private TypeListInterface $cacheTypes)
@@ -28,6 +31,22 @@ class Settings
     {
         $this->writer->save(self::ENABLED_PATH, $enabled ? '1' : '0');
         $this->cacheTypes->cleanType('config');
+    }
+
+    public function isObserve(): bool
+    {
+        return $this->config->isSetFlag(self::OBSERVE_PATH);
+    }
+
+    public function isMonitoringEnabled(): bool
+    {
+        return $this->isObserve() || $this->config->isSetFlag(self::MONITORING_ENABLED_PATH);
+    }
+
+    public function retentionDays(): int
+    {
+        $value = filter_var($this->config->getValue(self::RETENTION_DAYS_PATH), FILTER_VALIDATE_INT);
+        return $value !== false && $value >= 1 && $value <= 365 ? $value : 30;
     }
 
     public function isGuestDenied(): bool

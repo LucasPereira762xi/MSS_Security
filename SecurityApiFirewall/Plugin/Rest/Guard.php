@@ -12,20 +12,35 @@ use MSS\SecurityApiFirewall\Model\BlockedRequestException;
 use MSS\SecurityApiFirewall\Model\Policy\Engine;
 use MSS\SecurityApiFirewall\Model\Policy\RequestContext;
 use MSS\SecurityApiFirewall\Model\Settings;
+use MSS\SecurityApiFirewall\Model\Metrics\Trace;
 
 class Guard
 {
     public function __construct(private Settings $settings, private Engine $engine, private Router $router,
-        private Request $request, private BlockEventPublisher $events, private UserContextInterface $userContext)
+        private Request $request, private BlockEventPublisher $events, private UserContextInterface $userContext,
+        private ?Trace $trace = null)
     {
     }
 
     public function aroundValidate(RequestValidator $subject, callable $proceed)
     {
         $result = $proceed();
-        if (!$this->settings->isEnabled()) {
+        $observe = $this->settings->isObserve();
+        if (!$observe && !$this->settings->isEnabled()) {
             return $result;
         }
+        try {
+            return $this->validatePolicy($result, $observe);
+        } catch (\Throwable $exception) {
+            if ($observe) {
+                return $result;
+            }
+            throw $exception;
+        }
+    }
+
+    private function validatePolicy($result, bool $observe)
+    {
         $route = $this->router->match($this->request);
         $anonymousRoute = in_array('anonymous', $route->getAclResources(), true);
         $actorType = $this->userContext->getUserType();
@@ -44,14 +59,24 @@ class Guard
             $this->request->getHttpMethod(), $anonymousRoute, $guestActor,
             is_string($peer) ? $peer : null, is_string($forwardedFor) ? $forwardedFor : null,
             $actorType, $actorId);
-        $decision = $this->engine->evaluate($context);
+        $decision = $this->engine->evaluate($context, $observe);
+        $this->trace?->capture($context, $decision, $observe);
+        if ($observe) {
+            return $result;
+        }
         if (!$decision->isAllowed()) {
             try {
                 $this->events->publish($context, $decision->reason());
             } catch (\Throwable $ignored) {
                 // An already denied request stays denied if telemetry is unavailable.
             }
-            throw new BlockedRequestException(__('Forbidden'), 0, $decision->httpStatus());
+            $exception = new BlockedRequestException(
+                __($decision->httpStatus() === 429 ? 'Too Many Requests' : 'Forbidden'),
+                0, $decision->httpStatus());
+            if ($decision->retryAfter() !== null) {
+                $exception->setRetryAfter($decision->retryAfter());
+            }
+            throw $exception;
         }
         return $result;
     }

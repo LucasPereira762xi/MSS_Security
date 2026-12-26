@@ -1,0 +1,12 @@
+<?php
+/** @var \Magento\Backend\Block\Template $block */
+$request = $block->getRequest();
+$scope = (string) $request->getParam('rate_scope', 'global');
+$template = (string) $request->getParam('template', '');
+$method = $scope === 'method' ? (string) $request->getParam('method', '') : '*';
+?>
+<div class="admin__fieldset">
+    <p><a href="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/endpoint/index')) ?>"><?= $block->escapeHtml(__('Back to endpoints')) ?></a></p>
+    <p><?= $block->escapeHtml($scope === 'global' ? __('Global REST limit') : __('Route: %1 %2', $method, $template)) ?></p>
+    <p><?= $block->escapeHtml(__('A fixed window counts attempted requests. Global, endpoint and method limits all apply. The firewall switch must be on for enforcement.')) ?></p>
+</div>

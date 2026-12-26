@@ -72,4 +72,36 @@
         <column xsi:type="datetime" name="updated_at" nullable="false" on_update="false" comment="Last Changed UTC"/>
         <constraint xsi:type="primary" referenceId="PRIMARY"><column name="policy_key"/></constraint>
     </table>
+    <table name="mss_api_firewall_rate_policy" resource="default" engine="innodb" comment="MSS REST Rate Policy">
+        <column xsi:type="varchar" name="policy_key" length="64" nullable="false" comment="Policy Key"/>
+        <column xsi:type="varchar" name="scope" length="16" nullable="false" comment="Global Endpoint Or Method"/>
+        <column xsi:type="text" name="route_template" nullable="true" comment="Route Template"/>
+        <column xsi:type="varchar" name="http_method" length="16" nullable="true" comment="HTTP Method"/>
+        <column xsi:type="int" name="max_requests" unsigned="true" nullable="false" comment="Allowed Attempts"/>
+        <column xsi:type="int" name="window_seconds" unsigned="true" nullable="false" comment="Fixed Window Seconds"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" on_update="false" comment="Last Changed UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="policy_key"/></constraint>
+    </table>
+    <table name="mss_api_firewall_rate_bucket" resource="default" engine="innodb" comment="MSS REST Rate Buckets">
+        <column xsi:type="varchar" name="bucket_key" length="64" nullable="false" comment="Hashed Bucket Key"/>
+        <column xsi:type="int" name="window_start" unsigned="true" nullable="false" comment="Window Start Unix UTC"/>
+        <column xsi:type="int" name="reset_at" unsigned="true" nullable="false" comment="Window Reset Unix UTC"/>
+        <column xsi:type="int" name="request_count" unsigned="true" nullable="false" comment="Attempts"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="bucket_key"/></constraint>
+        <index referenceId="MSS_API_RATE_RESET_AT" indexType="btree"><column name="reset_at"/></index>
+    </table>
+    <table name="mss_api_firewall_metric_hour" resource="default" engine="innodb" comment="MSS REST Hourly Usage Metrics">
+        <column xsi:type="varchar" name="metric_key" length="64" nullable="false" comment="Aggregate Key"/>
+        <column xsi:type="int" name="hour_start" unsigned="true" nullable="false" comment="Hour Start Unix UTC"/>
+        <column xsi:type="varchar" name="route_template" length="1024" nullable="false" comment="REST Route Template"/>
+        <column xsi:type="varchar" name="http_method" length="16" nullable="false" comment="HTTP Method"/>
+        <column xsi:type="varchar" name="actor_type" length="16" nullable="false" comment="Actor Type"/>
+        <column xsi:type="varchar" name="result_type" length="20" nullable="false" comment="Result Type"/>
+        <column xsi:type="bigint" name="request_count" unsigned="true" nullable="false" comment="Requests"/>
+        <column xsi:type="bigint" name="latency_total_ms" unsigned="true" nullable="false" comment="Observed Dispatch Milliseconds"/>
+        <column xsi:type="bigint" name="latency_samples" unsigned="true" nullable="false" comment="Latency Samples"/>
+        <column xsi:type="int" name="last_seen_at" unsigned="true" nullable="false" comment="Last Seen Unix UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="metric_key"/></constraint>
+        <index referenceId="MSS_API_METRIC_HOUR_RESULT" indexType="btree"><column name="hour_start"/><column name="result_type"/></index>
+    </table>
 </schema>

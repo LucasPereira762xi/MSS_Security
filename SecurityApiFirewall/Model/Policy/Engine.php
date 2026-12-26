@@ -7,16 +7,18 @@ use Magento\Authorization\Model\UserContextInterface;
 use MSS\SecurityApiFirewall\Model\Settings;
 use MSS\SecurityApiFirewall\Model\Ip\ClientIpResolver;
 use MSS\SecurityApiFirewall\Model\Ip\Networks;
+use MSS\SecurityApiFirewall\Model\RateLimit\Limiter;
 
 class Engine
 {
-    public function __construct(private Settings $settings, private Repository $repository)
+    public function __construct(private Settings $settings, private Repository $repository,
+        private ?Limiter $limiter = null)
     {
     }
 
-    public function evaluate(RequestContext $context): Decision
+    public function evaluate(RequestContext $context, bool $simulate = false): Decision
     {
-        if (!$this->settings->isEnabled()) {
+        if (!$simulate && !$this->settings->isEnabled()) {
             return new Decision(true, 'firewall_disabled', 0);
         }
         $policy = $this->repository->snapshot();
@@ -79,6 +81,12 @@ class Engine
             if (!$activeIntegration
                 || ($rule['mode'] === 'allowlist' && !in_array($id, $rule['ids'], true))) {
                 return new Decision(false, 'integration_denied', 403);
+            }
+        }
+        if ($this->limiter !== null) {
+            $rateDecision = $this->limiter->evaluate($context, $simulate);
+            if ($rateDecision !== null) {
+                return $rateDecision;
             }
         }
         return new Decision(true, 'no_mss_veto', 0);

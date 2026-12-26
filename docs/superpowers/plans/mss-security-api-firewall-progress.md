@@ -1,8 +1,21 @@
 # MSS Security API Firewall — progresso
 
+## Fase 8 — monitoramento REST (26/12/2026)
+
+- Implementação local autorizada: coleta horária agregada, modo observe sem veto MSS, retenção configurável, tela Admin feita como listing UI component Magento e indicadores do pai. Nenhuma linha individual de request é armazenada.
+- O teste HTTP inicial usou tabela temporária. Após correção da tela, a tabela persistente existente no Magento local recebeu cinco chamadas REST reais, totalizando cinco registros agregados; coleta local ligada, observe e enforcement desligados. Veja `docs/superpowers/evidence/mss-api-firewall-phase-8.txt`.
+- Gate aberto: `setup:db:status` ainda indica schema declarativo desatualizado; não houve sessão Admin autenticada nem matriz HTTP de observe e carga representativa. Fase 9 não iniciada.
+
+## Fase 7 — rate limiting REST (26/12/2026)
+
+- Autorizada após o usuário informar que testou as fases anteriores. Implementação local em validação; plano em `docs/superpowers/plans/2026-12-26-api-firewall-phase-7.md` e resultados em `docs/superpowers/evidence/mss-api-firewall-phase-7.txt`.
+- Regras global, endpoint e método, janela fixa UTC, contador transacional InnoDB compartilhado, identidade nativa ou IP canônico de guest, 429 vazio com `Retry-After`, cron de limpeza e editor Admin. O switch permanece `0` e não há regra de taxa persistida após o teste HTTP.
+- Teste real no Nginx Docker: duas chamadas 200 e a terceira 429 para limite temporário 2/60. Dezesseis processos concorrentes no mesmo banco obtiveram contagens 1–16. As tabelas criadas para o teste foram removidas; `setup:upgrade` normal não foi executado porque o dry-run também incluiu alteração do schema Swissup.
+- Gate aberto: instalar schema via upgrade controlado, navegar e salvar no Admin autenticado, validar ACL/CSRF reais e a carga/transportes necessários para a loja. Fases 8–11 não iniciadas.
+
 ## Resumo em 22/12/2026
 
-- Fases 1–4: implementação presente; ver as lacunas de homologação nas seções abaixo. Fases 7–11: não iniciadas.
+- Fases 1–4: implementação presente; ver as lacunas de homologação nas seções abaixo. Fases 9–11: não iniciadas. As Fases 7 e 8 estão registradas acima.
 - Fase 5: código de allowlist de IP, testes e matriz HTTP técnica documentados em `docs/superpowers/evidence/mss-api-firewall-phase-5.txt`. Ainda sem `setup:upgrade` completo e sem verificação da UI em sessão Admin autenticada. O gate continua aberto. As mudanças da Fase 5 permanecem locais e sem commit.
 - Rechecagem posterior do banco em 22/12: `mss_api_firewall_ip_policy` está presente com sete colunas previstas e zero linhas. O registro de 16/12 dizia que a tabela temporária daquele teste havia sido removida; não há evidência aqui de quando ou como a tabela atual foi criada. `mss_api_firewall_integration_policy` ainda está ausente e `setup:db:status` continua pendente.
 - Fase 6: início autorizado pelo pedido de 22/12/2026; restrições por integração autenticada serão implementadas sem ativar o firewall. O plano de execução local da fase será registrado separadamente.

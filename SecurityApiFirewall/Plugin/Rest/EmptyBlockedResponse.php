@@ -17,6 +17,9 @@ class EmptyBlockedResponse
         }
 
         $subject->setHttpResponseCode($exceptions[0]->getHttpCode());
+        if ($exceptions[0]->retryAfter() !== null) {
+            $subject->setHeader('Retry-After', (string) $exceptions[0]->retryAfter(), true);
+        }
         $subject->clearBody();
         $subject->sendHeaders();
         $subject->sendContent();

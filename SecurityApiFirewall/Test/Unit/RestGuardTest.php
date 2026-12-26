@@ -16,10 +16,48 @@ use MSS\SecurityApiFirewall\Model\Settings;
 use MSS\SecurityApiFirewall\Model\Policy\Repository;
 use MSS\SecurityApiFirewall\Plugin\Rest\Guard;
 use MSS\SecurityApiFirewall\Model\BlockEventPublisher;
+use MSS\SecurityApiFirewall\Model\Metrics\Trace;
 use PHPUnit\Framework\TestCase;
 
 class RestGuardTest extends TestCase
 {
+    public function testObserveDoesNotBlockOrPublishMssDenial(): void
+    {
+        $settings = $this->createMock(Settings::class);
+        $settings->method('isObserve')->willReturn(true);
+        $engine = $this->createMock(Engine::class);
+        $engine->expects(self::once())->method('evaluate')
+            ->with(self::anything(), true)->willReturn(new Decision(false, 'endpoint_disabled', 403));
+        $router = $this->createMock(Router::class);
+        $router->method('match')->willReturn(new Route('/V1/test'));
+        $request = $this->createMock(Request::class);
+        $request->method('getHttpMethod')->willReturn('GET');
+        $events = $this->createMock(BlockEventPublisher::class);
+        $events->expects(self::never())->method('publish');
+        $trace = new Trace();
+        $guard = new Guard($settings, $engine, $router, $request, $events,
+            $this->createMock(UserContextInterface::class), $trace);
+        self::assertSame('native', $guard->aroundValidate($this->createMock(RequestValidator::class),
+            static fn () => 'native'));
+        self::assertSame('would_block', $trace->result(false));
+    }
+
+    public function testObserveEvaluationFailurePreservesNativeSuccess(): void
+    {
+        $settings = $this->createMock(Settings::class);
+        $settings->method('isObserve')->willReturn(true);
+        $engine = $this->createMock(Engine::class);
+        $engine->method('evaluate')->willThrowException(new \RuntimeException('policy storage unavailable'));
+        $router = $this->createMock(Router::class);
+        $router->method('match')->willReturn(new Route('/V1/test'));
+        $request = $this->createMock(Request::class);
+        $request->method('getHttpMethod')->willReturn('GET');
+        $guard = new Guard($settings, $engine, $router, $request,
+            $this->createMock(BlockEventPublisher::class), $this->createMock(UserContextInterface::class),
+            new Trace());
+        self::assertSame('native', $guard->aroundValidate($this->createMock(RequestValidator::class),
+            static fn () => 'native'));
+    }
     public function testDisabledEndpointNeverInvokesService(): void
     {
         $guard = $this->guard(new Decision(false, 'endpoint_disabled', 403));

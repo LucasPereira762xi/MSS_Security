@@ -74,6 +74,16 @@ class EndpointActions extends Column
                         ['integration_scope' => 'method', 'template' => $template, 'method' => $method]),
                     'label' => (string) __('Edit method integrations'),
                 ];
+                $actions['rate_endpoint'] = [
+                    'href' => $this->urlBuilder->getUrl('mss_api_firewall/rate/edit',
+                        ['rate_scope' => 'endpoint', 'template' => $template]),
+                    'label' => (string) __('Edit endpoint rate limit'),
+                ];
+                $actions['rate_method'] = [
+                    'href' => $this->urlBuilder->getUrl('mss_api_firewall/rate/edit',
+                        ['rate_scope' => 'method', 'template' => $template, 'method' => $method]),
+                    'label' => (string) __('Edit method rate limit'),
+                ];
             }
             $item[$this->getData('name')] = $actions;
         }

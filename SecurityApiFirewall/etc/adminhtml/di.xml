@@ -9,6 +9,9 @@
             <item name="sortOrder" xsi:type="number">40</item>
         </item>
     </argument></arguments></type>
+    <type name="MSS\Security\Model\OverviewData"><arguments><argument name="providers" xsi:type="array">
+        <item name="API Firewall" xsi:type="object">MSS\SecurityApiFirewall\Model\Metrics\IndicatorProvider</item>
+    </argument></arguments></type>
     <type name="Magento\Framework\View\Element\UiComponent\DataProvider\CollectionFactory">
         <arguments><argument name="collections" xsi:type="array">
             <item name="mss_api_firewall_endpoints_listing_data_source" xsi:type="string">MSS\SecurityApiFirewall\Ui\EndpointGridCollection</item>
