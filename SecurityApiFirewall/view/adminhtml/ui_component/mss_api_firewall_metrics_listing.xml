@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<listing xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <argument name="data" xsi:type="array"><item name="js_config" xsi:type="array"><item name="provider" xsi:type="string">mss_api_firewall_metrics_listing.mss_api_firewall_metrics_listing_data_source</item></item></argument>
+    <settings><spinner>mss_api_firewall_metrics_columns</spinner><deps><dep>mss_api_firewall_metrics_listing.mss_api_firewall_metrics_listing_data_source</dep></deps></settings>
+    <dataSource name="mss_api_firewall_metrics_listing_data_source" component="Magento_Ui/js/grid/provider">
+        <settings><storageConfig><param name="indexField" xsi:type="string">entity_id</param></storageConfig><updateUrl path="mui/index/render"/></settings>
+        <aclResource>MSS_SecurityApiFirewall::view</aclResource>
+        <dataProvider class="MSS\SecurityApiFirewall\Ui\DataProvider\MetricsListing" name="mss_api_firewall_metrics_listing_data_source">
+            <settings><requestFieldName>id</requestFieldName><primaryFieldName>entity_id</primaryFieldName></settings>
+        </dataProvider>
+    </dataSource>
+    <listingToolbar name="listing_top">
+        <container name="metrics_summary" component="MSS_SecurityApiFirewall/js/metrics-summary" sortOrder="10"/>
+        <filters name="listing_filters" sortOrder="20">
+            <filterSelect name="period" provider="${ $.parentName }">
+                <settings><options class="MSS\SecurityApiFirewall\Ui\Options\MetricsPeriod"/><caption translate="true">Last 24 hours</caption><label translate="true">Period</label><dataScope>period</dataScope></settings>
+            </filterSelect>
+        </filters>
+        <paging name="listing_paging" sortOrder="30"/>
+    </listingToolbar>
+    <columns name="mss_api_firewall_metrics_columns">
+        <column name="route_template"><settings><label translate="true">Route template</label><sortable>false</sortable></settings></column>
+        <column name="http_method"><settings><label translate="true">Method</label><sortable>false</sortable></settings></column>
+        <column name="requests"><settings><label translate="true">Requests</label><sortable>false</sortable></settings></column>
+        <column name="blocked"><settings><label translate="true">Blocked</label><sortable>false</sortable></settings></column>
+        <column name="would_block"><settings><label translate="true">Would block</label><sortable>false</sortable></settings></column>
+        <column name="last_seen_utc"><settings><label translate="true">Last observed UTC</label><sortable>false</sortable></settings></column>
+    </columns>
+</listing>

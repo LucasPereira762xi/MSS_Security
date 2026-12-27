@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<listing xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <argument name="data" xsi:type="array"><item name="js_config" xsi:type="array"><item name="provider" xsi:type="string">mss_security_events_listing.mss_security_events_listing_data_source</item></item></argument>
+    <settings><spinner>mss_security_events_columns</spinner><deps><dep>mss_security_events_listing.mss_security_events_listing_data_source</dep></deps></settings>
+    <dataSource name="mss_security_events_listing_data_source" component="Magento_Ui/js/grid/provider">
+        <settings><storageConfig><param name="indexField" xsi:type="string">entity_id</param></storageConfig><updateUrl path="mui/index/render"/></settings>
+        <aclResource>MSS_Security::events</aclResource>
+        <dataProvider class="Magento\Framework\View\Element\UiComponent\DataProvider\DataProvider" name="mss_security_events_listing_data_source">
+            <settings><requestFieldName>id</requestFieldName><primaryFieldName>entity_id</primaryFieldName></settings>
+        </dataProvider>
+    </dataSource>
+    <listingToolbar name="listing_top">
+        <bookmark name="bookmarks"/><columnsControls name="columns_controls"/><filters name="listing_filters"/><paging name="listing_paging"/>
+    </listingToolbar>
+    <columns name="mss_security_events_columns">
+        <column name="entity_id"><settings><filter>textRange</filter><label translate="true">ID</label><visible>false</visible></settings></column>
+        <column name="created_at"><settings><filter>dateRange</filter><dataType>date</dataType><label translate="true">Date (UTC)</label><sorting>desc</sorting></settings></column>
+        <column name="source"><settings><filter>text</filter><label translate="true">Source</label></settings></column>
+        <column name="type"><settings><filter>text</filter><label translate="true">Type</label></settings></column>
+        <column name="description"><settings><filter>text</filter><label translate="true">Description</label><sortable>false</sortable></settings></column>
+        <column name="severity" component="Magento_Ui/js/grid/columns/select"><settings><options class="MSS\Security\Ui\Options\Severity"/><filter>select</filter><dataType>select</dataType><label translate="true">Severity</label></settings></column>
+        <column name="occurred_at"><settings><filter>dateRange</filter><dataType>date</dataType><label translate="true">Occurred (UTC)</label><visible>false</visible></settings></column>
+        <column name="action"><settings><filter>text</filter><label translate="true">Action</label><visible>false</visible></settings></column>
+        <column name="ip_address"><settings><filter>text</filter><label translate="true">IP</label><visible>false</visible></settings></column>
+        <column name="actor_type"><settings><filter>text</filter><label translate="true">Actor</label><visible>false</visible></settings></column>
+        <column name="target_type"><settings><filter>text</filter><label translate="true">Target type</label><visible>false</visible></settings></column>
+        <column name="target_id"><settings><filter>text</filter><label translate="true">Target ID</label><visible>false</visible></settings></column>
+        <column name="correlation_id"><settings><filter>text</filter><label translate="true">Correlation</label><visible>false</visible></settings></column>
+        <column name="metadata"><settings><label translate="true">Metadata</label><visible>false</visible><sortable>false</sortable></settings></column>
+    </columns>
+</listing>

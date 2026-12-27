@@ -1,0 +1,36 @@
+Fase 7 — rate limiting REST — evidência técnica
+Data: 26/12/2026 (America/Sao_Paulo)
+Ambiente: Magento Open Source 2.4.6-p5, PHP 8.1, Docker local isolado.
+
+Implementação:
+- Regras global, endpoint e método em mss_api_firewall_rate_policy; ausência de linha desliga o limite.
+- Bucket InnoDB por regra/ator/duração/início da janela fixa UTC. Identidade autenticada tipo+ID nativos; guest por IP canônico resolvido a partir do peer e proxies confiáveis. O contador satura em 100001, acima do máximo configurável, evitando overflow.
+- Counter faz INSERT ... ON DUPLICATE KEY UPDATE atômico e SELECT ... FOR UPDATE na mesma transação; duas consultas SQL por regra aplicável, mais begin/commit. Conta tentativas até o primeiro limite excedido.
+- Veto após endpoint, método, guest, IP e integração. Resposta 429, corpo vazio, Retry-After até a virada da janela. Falha de storage do contador libera somente o limite de taxa e gera alerta limitado pelo cache.
+- Cron horário remove buckets com reset há mais de uma hora em lotes de 1000, até não haver mais buckets expirados.
+- O último snapshot válido de rate policy fica também no cache compartilhado sem TTL e é atualizado após gravação no Admin; workers novos podem usá-lo se o banco falhar após a expiração do cache de 60 segundos.
+
+RED→GREEN e verificações:
+- RateLimiterTest começou com quatro erros pela ausência de RuleRepository. Após implementação, 4 testes passaram; um teste de propagação encontrou Decision::retryAfter ausente e passou após a mudança. Cobertura adicional de header forjado foi incluída.
+- RateLimitEngineTest encontrou decisão 0 no lugar de 429 e passou após integração ao motor.
+- RateAdminTest começou com RateForm e Rate/Edit ausentes e terminou verde.
+- Revisão da Fase 7: quatro testes RED detectaram teto de limpeza de 10 mil buckets/hora, exceção de logger escapando do fail-open do limiter, ausência de fallback compartilhado para um worker novo e exceção de logger durante falha simultânea de cache/política. Depois das correções, os quatro passaram.
+- PHPUnit Unit filho (execução final): OK (86 testes, 222 assertions).
+- PHPUnit Integration filho (execução final): OK (13 testes, 146 assertions).
+- PHPUnit Unit pai: OK (63 testes, 177 assertions).
+- 16 processos PHP separados incrementaram o mesmo bucket InnoDB, produzindo contagens 1..16; somente os três primeiros ficaram sob o limite N=3. Latência medida dentro do worker, incluindo primeira conexão DB: média 127.446 ms, máximo 291.849 ms na execução final. O teste usa uma tabela física local e a remove no finally quando foi criada pelo teste.
+- setup:di:compile: Generated code and dependency injection configuration successfully.
+- PHP lint em todos os arquivos do filho e git diff --check: sem erros.
+- db_schema.xml, crontab.xml, di.xml, layout e UI Component novos válidos nos XSDs Magento via Config\Dom::validateDomDocument. UI Component instanciado por CLI em adminhtml como Magento\Ui\Component\Form.
+
+Matriz HTTP local:
+- GET /rest/V1/directory/countries no Nginx Docker: baseline 200.
+- Com regra temporária por método 2 requisições/60 s e switch temporariamente ligado: 200, 200, 429. O 429 tinha Retry-After: 1 segundo restante da janela e corpo de zero bytes.
+- Script com finally restaurou switch 0, removeu regra e tabelas de teste. Consulta a information_schema confirmou ausência das duas tabelas da Fase 7; GET posterior retornou 200. Nenhum token ou payload foi salvo.
+- Rechecagem final: switch `0`, duas tabelas da Fase 7 ausentes em `information_schema`, GET público 200; `setup:db:status` ainda informa schema desatualizado.
+
+Limites de homologação:
+- setup:upgrade normal não executado. Dry-run listou CREATE TABLE das duas tabelas da Fase 7 e ALTER TABLE swissup_cachewarmer_log (módulo alheio); setup:db:status segue desatualizado. As tabelas HTTP foram criadas manualmente apenas para o teste e removidas.
+- UI validada por XSD/DI/instanciação CLI, mas ainda sem sessão Admin autenticada em navegador e ACL real.
+- Teste HTTP demonstrou uma regra de método em rota pública; não incluiu token de integração, outras rotas, async/bulk ou carga distribuída entre nós. A prova concorrente usou 16 processos no mesmo DB.
+- Firewall permanece desligado; nenhuma regra de taxa ficou persistida. Gate de instalação/Admin ainda aberto.

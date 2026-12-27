@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<listing xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <argument name="data" xsi:type="array"><item name="js_config" xsi:type="array"><item name="provider" xsi:type="string">mss_api_firewall_history_listing.mss_api_firewall_history_listing_data_source</item></item></argument>
+    <settings><spinner>mss_api_firewall_history_columns</spinner><deps><dep>mss_api_firewall_history_listing.mss_api_firewall_history_listing_data_source</dep></deps></settings>
+    <dataSource name="mss_api_firewall_history_listing_data_source" component="Magento_Ui/js/grid/provider">
+        <settings><storageConfig><param name="indexField" xsi:type="string">entity_id</param></storageConfig><updateUrl path="mui/index/render"/></settings>
+        <aclResource>MSS_SecurityApiFirewall::history</aclResource>
+        <dataProvider class="MSS\SecurityApiFirewall\Ui\DataProvider\HistoryListing" name="mss_api_firewall_history_listing_data_source">
+            <settings><requestFieldName>id</requestFieldName><primaryFieldName>entity_id</primaryFieldName></settings>
+        </dataProvider>
+    </dataSource>
+    <listingToolbar name="listing_top">
+        <container name="history_summary" component="MSS_SecurityApiFirewall/js/history-summary" sortOrder="10"/>
+        <filters name="listing_filters" sortOrder="20"/>
+        <paging name="listing_paging" sortOrder="30"/>
+    </listingToolbar>
+    <columns name="mss_api_firewall_history_columns">
+        <column name="created_at" class="Magento\Ui\Component\Listing\Columns\Date"><settings><filter>dateRange</filter><label translate="true">Blocked at UTC</label><sorting>desc</sorting></settings></column>
+        <column name="route_template"><settings><filter>text</filter><label translate="true">Route template</label></settings></column>
+        <column name="http_method"><settings><filter>text</filter><label translate="true">Method</label></settings></column>
+        <column name="protocol"><settings><filter>text</filter><label translate="true">Protocol</label></settings></column>
+        <column name="reason"><settings><filter>text</filter><label translate="true">Reason</label></settings></column>
+        <column name="http_status"><settings><label translate="true">HTTP status</label></settings></column>
+        <column name="store_id"><settings><label translate="true">Store ID</label></settings></column>
+        <column name="actor_type"><settings><label translate="true">Actor</label></settings></column>
+        <column name="actor_id"><settings><label translate="true">Actor ID</label></settings></column>
+        <column name="ip_address"><settings><label translate="true">Peer IP</label></settings></column>
+        <column name="rule_key"><settings><label translate="true">Rule key</label></settings></column>
+        <column name="correlation_id"><settings><label translate="true">Correlation ID</label></settings></column>
+        <column name="parent_event_id"><settings><label translate="true">Parent event ID</label></settings></column>
+    </columns>
+</listing>

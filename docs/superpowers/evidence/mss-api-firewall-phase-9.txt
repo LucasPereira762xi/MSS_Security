@@ -1,0 +1,25 @@
+Fase 9 — execução local de 27/12/2026 (Docker isolado)
+
+RED do Guard: RestGuardTest testDeniedRequestIsRecordedOnceWithReason falhou: record esperado 1 vez, chamado 0 vezes.
+GREEN do Guard: 15 testes, 39 assertions.
+Persistência: testes falharam com tabela vazia antes da implementação. O caso de hora parcial falhou (contador removido), depois passou após correção.
+Integração focada final: BlockedHistoryTest 6 testes, 23 assertions, tabelas temporárias InnoDB.
+Suite filho Unit: 107 testes, 267 assertions, exit 0. Teste de ACL falhou antes da separação do recurso e passou após a correção.
+Suite filho Integration: 22 testes, 194 assertions, exit 0; o teste de evento agregado de volume falhou antes da implementação e passou após a inclusão. Concorrência rate limit preexistente reportou média 81.539 ms, máximo 177.575 ms e duas consultas por incremento.
+Suite pai Unit: 63 testes, 177 assertions, exit 0.
+Suite pai Integration: 2 testes, 17 assertions, 1 skipped preexistente.
+XSD Magento: db_schema, ACL, DI adminhtml/REST, menu, system, config, crontab, listing e layout: 10 OK.
+setup:di:compile: Generated code and dependency injection configuration successfully.
+module:status: MSS_Security e MSS_SecurityApiFirewall habilitados.
+setup:db:status: Declarative Schema is not up to date. Dry-run inicial mostrou diferença das tabelas manuais da Fase 9 e alteração de Swissup. As tabelas da Fase 9 foram alinhadas ao SQL declarativo. Dry-run final listou somente ALTER TABLE swissup_cachewarmer_log MODIFY COLUMN load_time; nenhum SQL para tabelas MSS. Não rodado setup:upgrade global. O dry-run limpou código gerado e caches; setup:di:compile foi executado novamente com sucesso.
+
+As tabelas mss_api_firewall_blocked_request e mss_api_firewall_blocked_hour não existiam e foram criadas manualmente somente no banco Docker isolado para o teste HTTP. Todas as outras tabelas de dependência REST estavam presentes.
+Rota pública presente no catálogo: GET /V1/directory/countries; sem política explícita antes do teste; switch inicial 0.
+HTTP baseline: 200 após redirecionamento local HTTPS.
+Com regra temporária de endpoint deny e switch 1: HTTP 403.
+Histórico gerado: entity_id=1, template=/V1/directory/countries, method=GET, reason=endpoint_disabled, http_status=403, parent_event_id=53, correlation_id aleatório de 32 caracteres hexadecimais. Evento 53 do pai: type=api.request.blocked, source=MSS_SecurityApiFirewall. Contador horário: recorded_count=1, dropped_count=0.
+Reversão: regra temporária removida, switch 0 confirmado por leitura, rota voltou a HTTP 200. A linha do histórico foi mantida como evidência local.
+Checagem final após dry-run e recompilação: rota HTTP 200, switch 0, política temporária ausente e uma linha de histórico preservada.
+Data provider Admin na área adminhtml sobre essa linha persistida: listing_total=1, first_route=/V1/directory/countries, recorded_24h=1, dropped_24h=0.
+
+Limites: não houve setup:upgrade global, login Admin interativo nem screenshot. O data provider do listing foi instanciado na área adminhtml com duas linhas reais em tabela temporária, paginação, filtro e contador de descarte, e depois com a linha HTTP persistida. A tela não foi inspecionada em navegador autenticado.

@@ -1,0 +1,75 @@
+Teste HTTP do MSS Security API Firewall
+Data: 2026-12-15 19:09:25 UTC
+
+Estado observado antes da chamada:
+  mss_api_firewall/general/enabled = 1
+  mss_api_firewall/guest/deny_guest = 0
+  /V1/customers: is_enabled = 0
+
+Requisicao enviada (de dentro do container app para o Nginx local):
+  curl -skS -i -X POST \
+    -H 'Host: stage-saas.tezus.net.br' \
+    -H 'Content-Type: application/json' \
+    -H 'Accept: application/json' \
+    --data '{}' \
+    'https://localhost:8443/rest/V1/customers'
+
+  Metodo: POST
+  Rota Magento: /rest/V1/customers
+  Corpo: {}
+
+Resposta recebida:
+HTTP/2 403
+server: nginx/1.18.0
+date: Tue, 15 Dec 2026 19:09:25 GMT
+content-type: application/json; charset=utf-8
+vary: Accept-Encoding
+x-powered-by: PHP/8.1.32
+cache-control: no-store
+
+{"message":"This API endpoint is disabled.","trace":null}
+
+Resultado: o firewall bloqueou a chamada com HTTP 403. Nenhuma configuracao foi alterada neste teste.
+
+Nota posterior: a resposta explicativa acima foi substituida por HTTP 403 com corpo vazio.
+
+============================================================
+Novo teste: firewall geral desligado
+Estado observado antes da chamada:
+  mss_api_firewall/general/enabled = 0
+  /V1/customers: is_enabled = 0
+
+Requisicao enviada:
+  curl -skS -i -X POST \
+    -H 'Host: stage-saas.tezus.net.br' \
+    -H 'Content-Type: application/json' \
+    -H 'Accept: application/json' \
+    --data '{}' \
+    'https://localhost:8443/rest/V1/customers'
+
+Resposta completa recebida:
+HTTP/2 400
+server: nginx/1.18.0
+date: Tue, 15 Dec 2026 19:11:19 GMT
+content-type: application/json; charset=utf-8
+x-powered-by: PHP/8.1.32
+cache-control: no-store
+
+{"message":"\"%fieldName\" \u00e9 obrigat\u00f3rio. Entre e tente novamente.","parameters":{"fieldName":"customer"},"trace":"#0 \/var\/www\/html\/vendor\/magento\/framework\/Webapi\/ServiceInputProcessor.php(212): Magento\\Framework\\Webapi\\ServiceInputProcessor->processInputError(Array)\n#1 \/var\/www\/html\/vendor\/magento\/module-webapi\/Controller\/Rest\/InputParamsResolver.php(115): Magento\\Framework\\Webapi\\ServiceInputProcessor->process('Magento\\\\Custome...', 'createAccount', Array)\n#2 \/var\/www\/html\/vendor\/magento\/framework\/Interception\/Interceptor.php(58): Magento\\Webapi\\Controller\\Rest\\InputParamsResolver->resolve()\n#3 \/var\/www\/html\/vendor\/magento\/framework\/Interception\/Interceptor.php(138): Magento\\Webapi\\Controller\\Rest\\InputParamsResolver\\Interceptor->___callParent('resolve', Array)\n#4 \/var\/www\/html\/vendor\/magento\/framework\/Interception\/Interceptor.php(153): Magento\\Webapi\\Controller\\Rest\\InputParamsResolver\\Interceptor->Magento\\Framework\\Interception\\{closure}()\n#5 \/var\/www\/html\/generated\/code\/Magento\/Webapi\/Controller\/Rest\/InputParamsResolver\/Interceptor.php(23): Magento\\Webapi\\Controller\\Rest\\InputParamsResolver\\Interceptor->___callPlugins('resolve', Array, Array)\n#6 \/var\/www\/html\/vendor\/magento\/module-webapi\/Controller\/Rest\/SynchronousRequestProcessor.php(85): Magento\\Webapi\\Controller\\Rest\\InputParamsResolver\\Interceptor->resolve()\n#7 \/var\/www\/html\/vendor\/magento\/module-webapi\/Controller\/Rest.php(202): Magento\\Webapi\\Controller\\Rest\\SynchronousRequestProcessor->process(Object(Magento\\Framework\\Webapi\\Rest\\Request\\Proxy))\n#8 \/var\/www\/html\/vendor\/magento\/framework\/Interception\/Interceptor.php(58): Magento\\Webapi\\Controller\\Rest->dispatch(Object(Magento\\Framework\\App\\Request\\Http))\n#9 \/var\/www\/html\/vendor\/magento\/framework\/Interception\/Interceptor.php(138): Magento\\Webapi\\Controller\\Rest\\Interceptor->___callParent('dispatch', Array)\n#10 \/var\/www\/html\/vendor\/magento\/framework\/Interception\/Interceptor.php(153): Magento\\Webapi\\Controller\\Rest\\Interceptor->Magento\\Framework\\Interception\\{closure}(Object(Magento\\Framework\\App\\Request\\Http))\n#11 \/var\/www\/html\/generated\/code\/Magento\/Webapi\/Controller\/Rest\/Interceptor.php(23): Magento\\Webapi\\Controller\\Rest\\Interceptor->___callPlugins('dispatch', Array, Array)\n#12 \/var\/www\/html\/vendor\/magento\/framework\/App\/Http.php(116): Magento\\Webapi\\Controller\\Rest\\Interceptor->dispatch(Object(Magento\\Framework\\App\\Request\\Http))\n#13 \/var\/www\/html\/vendor\/magento\/framework\/App\/Bootstrap.php(264): Magento\\Framework\\App\\Http->launch()\n#14 \/var\/www\/html\/pub\/index.php(30): Magento\\Framework\\App\\Bootstrap->run(Object(Magento\\Framework\\App\\Http\\Interceptor))\n#15 {main}"}
+
+
+============================================================
+Teste apos alterar a resposta de bloqueio
+Data: Tue, 15 Dec 2026 19:17:40 GMT
+Firewall geral ligado temporariamente; /V1/customers desabilitado.
+Mesma requisicao POST com corpo {} descrita acima.
+
+Resposta recebida:
+HTTP/2 403
+server: nginx/1.18.0
+content-type: text/html; charset=UTF-8
+cache-control: no-store
+
+[corpo vazio: zero bytes]
+
+Firewall geral restaurado para 0 apos o teste.

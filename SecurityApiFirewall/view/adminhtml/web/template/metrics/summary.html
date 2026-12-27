@@ -1,0 +1,22 @@
+<div class="admin__fieldset" data-bind="if: metrics()">
+    <p data-bind="text: $t('Hourly REST aggregates in UTC. Cache and CDN hits are excluded.')"></p>
+    <p><span data-bind="text: $t('Collection')"></span>: <strong data-bind="text: metrics().monitoring ? $t('On') : $t('Off')"></strong>;
+        <span data-bind="text: $t('Observe')"></span>: <strong data-bind="text: metrics().observe ? $t('On') : $t('Off')"></strong></p>
+    <!-- ko if: metrics().error -->
+    <div class="message message-error" data-bind="text: metrics().error"></div>
+    <!-- /ko -->
+    <!-- ko if: metrics().summary -->
+    <div class="admin__fieldset" data-bind="with: metrics().summary">
+        <span data-bind="text: $t('Requests')"></span>: <strong data-bind="text: total"></strong> &nbsp;
+        <span data-bind="text: $t('MSS blocked')"></span>: <strong data-bind="text: mss_blocked"></strong> &nbsp;
+        <span data-bind="text: $t('Would block')"></span>: <strong data-bind="text: would_block"></strong> &nbsp;
+        <span data-bind="text: $t('Native failures')"></span>: <strong data-bind="text: native_failure"></strong><br>
+        <span data-bind="text: $t('MSS block rate')"></span>: <strong data-bind="text: block_rate + '%'"></strong> &nbsp;
+        <span data-bind="text: $t('Would block rate')"></span>: <strong data-bind="text: would_rate + '%'"></strong> &nbsp;
+        <span data-bind="text: $t('Guest requests')"></span>: <strong data-bind="text: guest"></strong> &nbsp;
+        <span data-bind="text: $t('Integration requests')"></span>: <strong data-bind="text: integration"></strong><br>
+        <span data-bind="text: $t('Average dispatch time')"></span>: <strong data-bind="text: average_ms + ' ms'"></strong> &nbsp;
+        <span data-bind="text: $t('Last observed UTC')"></span>: <strong data-bind="text: last_seen_utc || $t('Never')"></strong>
+    </div>
+    <!-- /ko -->
+</div>

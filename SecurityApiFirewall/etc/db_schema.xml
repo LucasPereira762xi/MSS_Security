@@ -1,0 +1,135 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="mss_api_firewall_endpoint" resource="default" engine="innodb" comment="MSS REST Endpoint Catalog">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="route_key" length="64" nullable="false" comment="Route Key"/>
+        <column xsi:type="text" name="route_template" nullable="false" comment="Route Template"/>
+        <column xsi:type="varchar" name="http_method" length="16" nullable="false" comment="HTTP Method"/>
+        <column xsi:type="varchar" name="service_class" length="255" nullable="false" comment="Service Class"/>
+        <column xsi:type="varchar" name="service_method" length="128" nullable="false" comment="Service Method"/>
+        <column xsi:type="text" name="acl_resources" nullable="false" comment="ACL Resources JSON"/>
+        <column xsi:type="varchar" name="access_type" length="16" nullable="false" comment="Access Type"/>
+        <column xsi:type="smallint" name="is_secure" unsigned="true" nullable="false" comment="Requires HTTPS"/>
+        <column xsi:type="varchar" name="status" length="16" nullable="false" comment="Discovery Status"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" on_update="false" comment="Last Changed UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="MSS_API_ENDPOINT_ROUTE_KEY"><column name="route_key"/></constraint>
+        <index referenceId="MSS_API_ENDPOINT_STATUS" indexType="btree"><column name="status"/><column name="http_method"/><column name="access_type"/></index>
+    </table>
+    <table name="mss_api_firewall_catalog_state" resource="default" engine="innodb" comment="MSS REST Catalog Refresh State">
+        <column xsi:type="smallint" name="entity_id" unsigned="true" nullable="false" comment="Singleton ID"/>
+        <column xsi:type="datetime" name="refreshed_at" nullable="false" on_update="false" comment="Last Refresh UTC"/>
+        <column xsi:type="int" name="discovered_count" unsigned="true" nullable="false" comment="Discovered Endpoints"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+    </table>
+    <table name="mss_api_firewall_endpoint_policy" resource="default" engine="innodb" comment="MSS REST Endpoint Policy">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="template_key" length="64" nullable="false" comment="Template Key"/>
+        <column xsi:type="text" name="route_template" nullable="false" comment="Route Template"/>
+        <column xsi:type="smallint" name="is_enabled" unsigned="true" nullable="false" default="1" comment="Endpoint Enabled"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" on_update="false" comment="Last Changed UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="MSS_API_POLICY_TEMPLATE_KEY"><column name="template_key"/></constraint>
+    </table>
+    <table name="mss_api_firewall_method_policy" resource="default" engine="innodb" comment="MSS REST Method Policy">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="method_key" length="64" nullable="false" comment="Template Method Key"/>
+        <column xsi:type="text" name="route_template" nullable="false" comment="Route Template"/>
+        <column xsi:type="varchar" name="http_method" length="16" nullable="false" comment="HTTP Method"/>
+        <column xsi:type="varchar" name="policy_state" length="8" nullable="false" comment="Method Policy State"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" on_update="false" comment="Last Changed UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="MSS_API_METHOD_POLICY_KEY"><column name="method_key"/></constraint>
+    </table>
+    <table name="mss_api_firewall_guest_exception" resource="default" engine="innodb" comment="MSS REST Guest Exceptions">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="exception_key" length="64" nullable="false" comment="Template Method Key"/>
+        <column xsi:type="text" name="route_template" nullable="false" comment="Route Template"/>
+        <column xsi:type="varchar" name="http_method" length="16" nullable="false" comment="HTTP Method Or Star"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" on_update="false" comment="Last Changed UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="MSS_API_GUEST_EXCEPTION_KEY"><column name="exception_key"/></constraint>
+    </table>
+    <table name="mss_api_firewall_ip_policy" resource="default" engine="innodb" comment="MSS REST IP Allowlist Policy">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="varchar" name="policy_key" length="64" nullable="false" comment="Policy Key"/>
+        <column xsi:type="varchar" name="scope" length="16" nullable="false" comment="Global Endpoint Or Method"/>
+        <column xsi:type="text" name="route_template" nullable="true" comment="Route Template"/>
+        <column xsi:type="varchar" name="http_method" length="16" nullable="true" comment="HTTP Method"/>
+        <column xsi:type="text" name="network_list" nullable="false" comment="Canonical Network List JSON"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" on_update="false" comment="Last Changed UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="MSS_API_IP_POLICY_KEY"><column name="policy_key"/></constraint>
+    </table>
+    <table name="mss_api_firewall_integration_policy" resource="default" engine="innodb" comment="MSS REST Integration Policy">
+        <column xsi:type="varchar" name="policy_key" length="64" nullable="false" comment="Policy Key"/>
+        <column xsi:type="varchar" name="scope" length="16" nullable="false" comment="Endpoint Or Method"/>
+        <column xsi:type="text" name="route_template" nullable="false" comment="Route Template"/>
+        <column xsi:type="varchar" name="http_method" length="16" nullable="true" comment="HTTP Method"/>
+        <column xsi:type="varchar" name="mode" length="16" nullable="false" comment="Any Or Allowlist"/>
+        <column xsi:type="text" name="integration_ids" nullable="false" comment="Integration IDs JSON"/>
+        <column xsi:type="smallint" name="integration_only" unsigned="true" nullable="false" default="0" comment="Require Integration Actor"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" on_update="false" comment="Last Changed UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="policy_key"/></constraint>
+    </table>
+    <table name="mss_api_firewall_rate_policy" resource="default" engine="innodb" comment="MSS REST Rate Policy">
+        <column xsi:type="varchar" name="policy_key" length="64" nullable="false" comment="Policy Key"/>
+        <column xsi:type="varchar" name="scope" length="16" nullable="false" comment="Global Endpoint Or Method"/>
+        <column xsi:type="text" name="route_template" nullable="true" comment="Route Template"/>
+        <column xsi:type="varchar" name="http_method" length="16" nullable="true" comment="HTTP Method"/>
+        <column xsi:type="int" name="max_requests" unsigned="true" nullable="false" comment="Allowed Attempts"/>
+        <column xsi:type="int" name="window_seconds" unsigned="true" nullable="false" comment="Fixed Window Seconds"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" on_update="false" comment="Last Changed UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="policy_key"/></constraint>
+    </table>
+    <table name="mss_api_firewall_rate_bucket" resource="default" engine="innodb" comment="MSS REST Rate Buckets">
+        <column xsi:type="varchar" name="bucket_key" length="64" nullable="false" comment="Hashed Bucket Key"/>
+        <column xsi:type="int" name="window_start" unsigned="true" nullable="false" comment="Window Start Unix UTC"/>
+        <column xsi:type="int" name="reset_at" unsigned="true" nullable="false" comment="Window Reset Unix UTC"/>
+        <column xsi:type="int" name="request_count" unsigned="true" nullable="false" comment="Attempts"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="bucket_key"/></constraint>
+        <index referenceId="MSS_API_RATE_RESET_AT" indexType="btree"><column name="reset_at"/></index>
+    </table>
+    <table name="mss_api_firewall_metric_hour" resource="default" engine="innodb" comment="MSS REST Hourly Usage Metrics">
+        <column xsi:type="varchar" name="metric_key" length="64" nullable="false" comment="Aggregate Key"/>
+        <column xsi:type="int" name="hour_start" unsigned="true" nullable="false" comment="Hour Start Unix UTC"/>
+        <column xsi:type="varchar" name="route_template" length="1024" nullable="false" comment="REST Route Template"/>
+        <column xsi:type="varchar" name="http_method" length="16" nullable="false" comment="HTTP Method"/>
+        <column xsi:type="varchar" name="actor_type" length="16" nullable="false" comment="Actor Type"/>
+        <column xsi:type="varchar" name="result_type" length="20" nullable="false" comment="Result Type"/>
+        <column xsi:type="bigint" name="request_count" unsigned="true" nullable="false" comment="Requests"/>
+        <column xsi:type="bigint" name="latency_total_ms" unsigned="true" nullable="false" comment="Observed Dispatch Milliseconds"/>
+        <column xsi:type="bigint" name="latency_samples" unsigned="true" nullable="false" comment="Latency Samples"/>
+        <column xsi:type="int" name="last_seen_at" unsigned="true" nullable="false" comment="Last Seen Unix UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="metric_key"/></constraint>
+        <index referenceId="MSS_API_METRIC_HOUR_RESULT" indexType="btree"><column name="hour_start"/><column name="result_type"/></index>
+    </table>
+    <table name="mss_api_firewall_blocked_request" resource="default" engine="innodb" comment="MSS API Firewall Blocked Request History">
+        <column xsi:type="bigint" name="entity_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" on_update="false" comment="Blocked At UTC"/>
+        <column xsi:type="varchar" name="protocol" length="16" nullable="false" comment="Protocol"/>
+        <column xsi:type="varchar" name="route_template" length="1024" nullable="false" comment="Safe Route Template"/>
+        <column xsi:type="varchar" name="http_method" length="16" nullable="false" comment="HTTP Method"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="true" comment="Store ID"/>
+        <column xsi:type="varchar" name="actor_type" length="16" nullable="false" comment="Actor Type"/>
+        <column xsi:type="int" name="actor_id" unsigned="true" nullable="true" comment="Authenticated Actor ID"/>
+        <column xsi:type="varchar" name="ip_address" length="45" nullable="true" comment="Canonical Peer IP"/>
+        <column xsi:type="varchar" name="reason" length="40" nullable="false" comment="MSS Denial Reason"/>
+        <column xsi:type="varchar" name="rule_key" length="64" nullable="false" comment="Scoped Denial Rule Hash"/>
+        <column xsi:type="smallint" name="http_status" unsigned="true" nullable="false" comment="HTTP Status"/>
+        <column xsi:type="varchar" name="correlation_id" length="32" nullable="false" comment="Generated Correlation ID"/>
+        <column xsi:type="int" name="parent_event_id" unsigned="true" nullable="true" comment="Published Parent Event ID"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="MSS_API_BLOCK_CORRELATION"><column name="correlation_id"/></constraint>
+        <index referenceId="MSS_API_BLOCK_CREATED" indexType="btree"><column name="created_at"/></index>
+        <index referenceId="MSS_API_BLOCK_REASON_DATE" indexType="btree"><column name="reason"/><column name="created_at"/></index>
+        <index referenceId="MSS_API_BLOCK_METHOD_DATE" indexType="btree"><column name="http_method"/><column name="created_at"/></index>
+        <index referenceId="MSS_API_BLOCK_PROTOCOL_DATE" indexType="btree"><column name="protocol"/><column name="created_at"/></index>
+    </table>
+    <table name="mss_api_firewall_blocked_hour" resource="default" engine="innodb" comment="MSS Blocked History Volume Accounting">
+        <column xsi:type="int" name="hour_start" unsigned="true" nullable="false" comment="Hour Start Unix UTC"/>
+        <column xsi:type="int" name="recorded_count" unsigned="true" nullable="false" comment="Detailed Records"/>
+        <column xsi:type="bigint" name="dropped_count" unsigned="true" nullable="false" comment="Dropped Details"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="hour_start"/></constraint>
+    </table>
+</schema>

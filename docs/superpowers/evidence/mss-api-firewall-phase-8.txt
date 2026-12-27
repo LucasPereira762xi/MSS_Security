@@ -1,0 +1,33 @@
+Fase 8 — monitoramento agregado REST — evidência técnica
+Data: 26/12/2026 (America/Sao_Paulo)
+Ambiente: Magento Open Source 2.4.6-p5, PHP 8.1, Docker local isolado.
+
+Implementação:
+- Plugin ao redor de Rest::dispatch grava uma observação por despacho; Guard compartilha contexto e decisão MSS na Trace do request. Respostas nativas com exceção ou HTTP >= 400 são native_failure; veto MSS efetivo é mss_blocked. Observe simula o motor mesmo com o switch mestre desligado, retorna a resposta nativa e registra would_block quando a resposta nativa não falha. Falha nativa prevalece como resultado real.
+- Métrica horária UTC com chave hash de hora, template, método, tipo de ator e resultado; upsert InnoDB atômico. Nenhum ID de ator, IP, URL concreta, token, corpo ou query string é persistido. Rotas não resolvidas ficam no bucket _unknown e métodos não padronizados em _other. Observe e enforcement usam buckets de rate limit separados.
+- Retenção configurável 1–365 dias (padrão 30), cron a cada minuto com até 10 lotes de 1000 por execução. Painel Admin somente leitura com períodos 24h/7d/30d, totais, taxas, tipos de ator, latência média e top endpoints paginados. Provedor do pai mostra três indicadores reais de 24h.
+- Coleta e observe desligados por padrão. Erro de storage, configuração da coleta ou simulação de observe não altera a resposta REST.
+
+TDD e verificações:
+- RED→GREEN para classe Trace/dispatch ausente, observe sem API de configuração, cron ausente, Report ausente, IndicatorProvider ausente, precedência de falha nativa em observe, falha de configuração, HTTP >= 400 sem exceção, método inválido, falha de simulação em observe e limite de lotes por cron.
+- PHPUnit Unit filho: OK (101 testes, 246 assertions). PHPUnit Integration filho: OK (15 testes, 163 assertions). PHPUnit Unit pai: OK (63 testes, 177 assertions).
+- Integração de banco real com tabela temporária: dois hits da mesma dimensão somam contagem 2 e latência 20 ms; URL com query é reduzida a _unknown; purge remove apenas horas expiradas. Report confirmou totais, ator, resultado, média, top endpoints paginados e período vazio.
+- PHP lint dos 89 arquivos do filho e git diff --check sem erros. db_schema.xml, crontab.xml, config.xml, system.xml, menu.xml, DIs e layout validados pelos XSDs Magento; crontab.xml revalidado depois da mudança de agenda. setup:di:compile passou depois das últimas alterações.
+- Configuração adminhtml carregada em CLI registrou o provedor API Firewall no Overview do pai. Bloco do painel instancia e expõe estado de schema pendente no ambiente sem a tabela instalada.
+
+HTTP controlado:
+- Script temporário criou a tabela de métricas, ativou somente a coleta, executou três GET /rest/V1/directory/countries e restaurou configuração/tabela em finally. Status: 200, 200, 200. Uma linha agregada: /V1/directory/countries, GET, guest, allowed, request_count=3, latency_total_ms=373.
+- Tempo HTTP visto pelo cliente: 1896.3, 1311.2 e 98.8 ms (aquecimento local incluído). A latência agregada mede somente o despacho REST, até antes da escrita de métrica; não deve ser comparada diretamente com esses tempos do cliente.
+- Rechecagem: tabela de métricas e tabelas de taxa ausentes em information_schema; GET público 200. O valor de configuração temporário foi removido. Nenhum payload, token ou URL de cliente foi gravado na evidência.
+
+Limites de homologação:
+- setup:upgrade normal não executado; dry-run continua incluindo outras migrações e faz limpeza de código gerado. A tabela persistente de métricas foi constatada posteriormente, mas `setup:db:status` ainda indica schema declarativo desatualizado; a origem da instalação da tabela não foi comprovada.
+- Sem sessão Admin autenticada em navegador; não há prova visual do painel ou da configuração. Sem HTTP real de observe, métricas sob carga distribuída, async/bulk, GraphQL ou cache/CDN. O teste de painel vazio usa consulta de relatório; na UI local sem schema o estado correto é indisponibilidade.
+- Gate da Fase 8 aberto. Fase 9 não iniciada.
+
+Correção da tela e população local (26/12/2026):
+- O template PHTML e o block de REST Metrics foram removidos. O layout carrega `mss_api_firewall_metrics_listing`; o UI component contém data source, filtro de período, paginação, colunas e resumo Knockout ligado ao provider. O provider usa Report e dados reais da tabela.
+- TDD: teste de estrutura da página falhou antes do UI component; teste de integração do provider falhou antes da classe. Depois, unit filho: 102 testes/249 assertions; integração filho: 16 testes/170 assertions; unit pai: 63 testes/177 assertions. Filtro de 30 dias e paginação cobertos com tabela temporária InnoDB, sem mock de Report.
+- O Magento local já tinha `mss_api_firewall_metric_hour` com as dez colunas previstas e zero linhas. Foi ligada somente `mss_api_firewall/monitoring/enabled=1` e limpo o cache de configuração; `general/enabled=0` e observe permanece desligado.
+- Cinco chamadas HTTP reais a `https://app:8443/rest/V1/...` retornaram 200, 200, 401, 200 e 404. Consulta direta na tabela persistente confirmou cinco registros: três `allowed` (`/V1/directory/countries`, `/V1/directory/countries/:countryId`, `/V1/directory/currency`) e dois `native_failure` (`/V1/store/storeConfigs`, `_unknown`), todos GET/guest, contagem total 5. Nenhuma linha foi inserida manualmente.
+- A tabela persistente e a coleta local foram deixadas ativas para inspeção. `Settings` confirmou monitor=1, observe=0 e enforcement=0, com 5 linhas/5 requests após compilação DI. `UiComponentFactory` instanciou `mss_api_firewall_metrics_listing`; o provider na área adminhtml leu os cinco endpoints e o total de cinco requests da tabela persistente, sem erro. XSD da listagem, sintaxe JS, lint PHP e DI passaram. A sessão Admin autenticada ainda não foi verificada visualmente.

@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Webapi\Controller\Rest\RequestValidator">
+        <plugin name="mss_api_firewall_rest_guard" type="MSS\SecurityApiFirewall\Plugin\Rest\Guard" sortOrder="50"/>
+    </type>
+    <type name="Magento\Framework\Webapi\Rest\Response">
+        <plugin name="mss_api_firewall_empty_blocked_response" type="MSS\SecurityApiFirewall\Plugin\Rest\EmptyBlockedResponse"/>
+    </type>
+    <type name="Magento\Webapi\Controller\Rest">
+        <plugin name="mss_api_firewall_rest_metrics" type="MSS\SecurityApiFirewall\Plugin\Rest\Metrics" sortOrder="40"/>
+    </type>
+    <type name="MSS\SecurityApiFirewall\Plugin\Rest\Guard">
+        <arguments>
+            <argument name="trace" xsi:type="object">MSS\SecurityApiFirewall\Model\Metrics\Trace</argument>
+            <argument name="history" xsi:type="object">MSS\SecurityApiFirewall\Model\History\Recorder</argument>
+        </arguments>
+    </type>
+    <type name="MSS\SecurityApiFirewall\Model\History\Recorder">
+        <arguments><argument name="storeManager" xsi:type="object">Magento\Store\Model\StoreManagerInterface</argument></arguments>
+    </type>
+</config>

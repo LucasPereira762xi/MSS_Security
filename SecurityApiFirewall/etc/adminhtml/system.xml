@@ -1,0 +1,49 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system><section id="mss_api_firewall" translate="label" sortOrder="30" showInDefault="1" showInWebsite="0" showInStore="0">
+        <label>API Firewall</label><tab>mss</tab><resource>MSS_SecurityApiFirewall::manage</resource>
+        <group id="general" translate="label" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
+            <label>General</label>
+            <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Enforce endpoint policy</label>
+                <comment>Off by default. Enable only after testing endpoint rules.</comment>
+                <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+            </field>
+        </group>
+        <group id="history" translate="label" sortOrder="40" showInDefault="1" showInWebsite="0" showInStore="0">
+            <label>Blocked request history</label>
+            <field id="retention_days" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>History retention days</label><comment>1 to 365 days. Invalid values use 30 days.</comment><validate>required-entry validate-digits</validate>
+            </field>
+            <field id="detail_limit_per_hour" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Detailed records per hour</label><comment>Installation-wide cap, 1 to 100000. Further denials remain blocked and count as dropped details. Invalid values use 1000.</comment><validate>required-entry validate-digits</validate>
+            </field>
+        </group>
+        <group id="guest" translate="label" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
+            <label>Guest access</label>
+            <field id="deny_guest" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Deny guest calls on anonymous REST routes</label>
+                <comment>Off by default. Enabling can block login, guest cart, shipping and payment APIs. Add explicit exceptions before activation.</comment>
+                <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+            </field>
+        </group>
+        <group id="monitoring" translate="label" sortOrder="30" showInDefault="1" showInWebsite="0" showInStore="0">
+            <label>REST monitoring</label>
+            <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Collect aggregate REST metrics</label>
+                <comment>Off until the metrics table is installed. Collects only requests that reach Magento.</comment>
+                <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+            </field>
+            <field id="observe" translate="label comment" type="select" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Observe MSS rules without blocking</label>
+                <comment>Simulates REST firewall decisions and records would_block separately. Overrides enforcement while on.</comment>
+                <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+            </field>
+            <field id="retention_days" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Metric retention days</label>
+                <comment>1 to 365 days. Invalid values use 30 days.</comment>
+                <validate>required-entry validate-digits</validate>
+            </field>
+        </group>
+    </section></system>
+</config>

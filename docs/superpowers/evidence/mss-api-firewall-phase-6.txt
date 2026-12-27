@@ -1,0 +1,37 @@
+Fase 6 — restrições por integração autenticada — evidência técnica
+Data: 22/12/2026 (America/Sao_Paulo)
+Ambiente: Magento Open Source 2.4.6-p5, PHP 8.1, Docker local isolado.
+
+Estado anterior:
+- Fase 5 tinha alterações locais sem commit. Nenhum arquivo preexistente foi revertido.
+- MSS_Security e MSS_SecurityApiFirewall habilitados; switch global 0.
+- setup:db:status: "Declarative Schema is not up to date".
+- Unit do filho antes da Fase 6: OK (55 tests, 154 assertions).
+
+TDD observado:
+- IntegrationPolicyEngineTest: 4 falhas por vetos ausentes; depois 7 testes/11 assertions verdes.
+- IntegrationPolicyRepositoryTest: erro esperado por Directory inexistente; depois 1 teste/16 assertions verde com tabelas temporárias.
+- IntegrationFormTest: classe ausente; AdminPolicySaveTest: redirect incorreto; UiGridActionsTest: ações ausentes. Depois as suítes passaram.
+- RestGuardTest: após inserir o novo teste, remoção temporária da identidade no contexto produziu falha; restauração produziu 1 teste/3 assertions verdes.
+- Teste de duas regras aplicáveis identificou duas leituras de status; depois da correção, 8 testes/13 assertions verdes com uma leitura por request.
+- `CollectionFactory` Magento gerada pelo bootstrap de teste possui create() vazio e retorna null. Directory passou a consultar apenas integração_id, name e status da tabela nativa via ResourceConnection; teste com tabela temporária confirmou ativo/inativo e opções.
+
+Verificações antes da documentação final:
+- PHPUnit Unit filho: OK (69 tests, 182 assertions).
+- PHPUnit Integration filho: OK (11 tests, 109 assertions).
+- PHPUnit Unit pai: OK (63 tests, 177 assertions).
+- XSD Magento: db_schema.xml, module.xml, di.xml, UI form, UI listing e layout válidos.
+- `setup:di:compile`: "Generated code and dependency injection configuration successfully."
+- UI Component novo instanciado por CLI: Magento\Ui\Component\Form.
+- Options de integração ativa consultadas no Magento local: 7 opções; nenhum nome/segredo foi impresso.
+- `config:show mss_api_firewall/general/enabled`: 0.
+- PHP lint: 59 arquivos PHP do filho sem erros; JavaScript `node --check` e `git diff --check` passaram.
+- Rechecagem DB: tabela IP da Fase 5 presente, sete colunas previstas, zero linhas; tabela de integração da Fase 6 ausente. `setup:db:status` continua pendente. A origem da criação da tabela IP após o registro anterior não foi determinada.
+- Teste de GET Admin inválido confirmou redirecionamento e `ADMIN_RESOURCE=manage`; uma mutação temporária que suprimiu a validação fez o teste falhar, e a validação foi restaurada.
+- Nenhum setup:upgrade, alteração de regra persistida ou ativação do switch nesta fase.
+
+Limites de homologação:
+- Tabela declarativa da Fase 6 ainda não instalada via setup:upgrade.
+- Admin não testado em navegador com login e ACL reais.
+- Não houve HTTP com duas integrações autenticadas e usuário comum, token revogado ou ERP sandbox.
+- Async/bulk ainda não homologado. Fase 6 permanece em validação.

@@ -1,0 +1,42 @@
+<?php
+/** @var \MSS\SecurityApiFirewall\Block\Adminhtml\Endpoints $block */
+$firewallEnabled = $block->firewallEnabled();
+$guestDenied = $block->guestDenied();
+$confirmation = $block->escapeHtmlAttr(json_encode([
+    'MSS_SecurityApiFirewall/js/confirm-policy' => ['message' => $block->escapeHtml(__('Apply this API firewall change?'))],
+], JSON_THROW_ON_ERROR));
+?>
+<section class="mss-shell mss-center" aria-labelledby="mss-api-endpoints-title">
+    <div class="mss-center-head">
+        <span class="mss-kicker">MSS / API Firewall</span>
+        <h2 id="mss-api-endpoints-title"><?= $block->escapeHtml(__('REST Endpoints')) ?></h2>
+        <p><?= $block->escapeHtml(__('Endpoint rules take priority over method and guest rules. Magento authorization remains in effect.')) ?></p>
+        <p><?= $block->escapeHtml(__('Firewall enforcement: %1', $firewallEnabled ? __('On') : __('Off'))) ?></p>
+        <p><?= $block->escapeHtml(__('Deny guest on anonymous REST routes: %1', $guestDenied ? __('On') : __('Off'))) ?></p>
+        <p><?= $block->escapeHtml(__('Guest denial can block login, guest cart, shipping and payment APIs. Configure exceptions before activation.')) ?></p>
+    </div>
+    <div class="mss-content">
+        <?php if ($block->canManage()): ?>
+            <a class="action-default mss-primary-action" href="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/ip/edit')) ?>"><?= $block->escapeHtml(__('Manage IP allowlists')) ?></a>
+            <a class="action-default mss-primary-action" href="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/rate/edit')) ?>"><?= $block->escapeHtml(__('Manage global rate limit')) ?></a>
+            <form method="post" action="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/policy/save')) ?>" data-mage-init="<?= $confirmation ?>">
+                <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->formKey()) ?>">
+                <input type="hidden" name="scope" value="global">
+                <input type="hidden" name="enabled" value="<?= $firewallEnabled ? '0' : '1' ?>">
+                <button type="submit" class="action-default mss-primary-action"><?= $block->escapeHtml($firewallEnabled ? __('Disable firewall') : __('Enable firewall')) ?></button>
+            </form>
+            <form method="post" action="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/policy/save')) ?>" data-mage-init="<?= $confirmation ?>">
+                <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->formKey()) ?>">
+                <input type="hidden" name="scope" value="guest_global">
+                <input type="hidden" name="enabled" value="<?= $guestDenied ? '0' : '1' ?>">
+                <button type="submit" class="action-default mss-primary-action"><?= $block->escapeHtml($guestDenied ? __('Allow guest by default') : __('Deny guest on anonymous routes')) ?></button>
+            </form>
+        <?php endif; ?>
+        <?php if ($block->canRefresh()): ?>
+            <form method="post" action="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/endpoint/refresh')) ?>">
+                <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->formKey()) ?>">
+                <button type="submit" class="action-default mss-primary-action"><?= $block->escapeHtml(__('Refresh endpoints')) ?></button>
+            </form>
+        <?php endif; ?>
+    </div>
+</section>
