@@ -5,5 +5,6 @@
             <resource id="MSS_SecurityApiFirewall::refresh" title="Refresh API Endpoints" sortOrder="10"/>
             <resource id="MSS_SecurityApiFirewall::manage" title="Manage API Endpoint Policy" sortOrder="20"/>
         </resource>
+        <resource id="MSS_SecurityApiFirewall::history" title="View Blocked API Requests" sortOrder="60"/>
     </resource></resource></resources></acl>
 </config>

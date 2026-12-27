@@ -16,6 +16,8 @@ class Settings
     public const MONITORING_ENABLED_PATH = 'mss_api_firewall/monitoring/enabled';
     public const OBSERVE_PATH = 'mss_api_firewall/monitoring/observe';
     public const RETENTION_DAYS_PATH = 'mss_api_firewall/monitoring/retention_days';
+    public const HISTORY_RETENTION_DAYS_PATH = 'mss_api_firewall/history/retention_days';
+    public const HISTORY_LIMIT_PATH = 'mss_api_firewall/history/detail_limit_per_hour';
 
     public function __construct(private ScopeConfigInterface $config, private WriterInterface $writer,
         private TypeListInterface $cacheTypes)
@@ -47,6 +49,18 @@ class Settings
     {
         $value = filter_var($this->config->getValue(self::RETENTION_DAYS_PATH), FILTER_VALIDATE_INT);
         return $value !== false && $value >= 1 && $value <= 365 ? $value : 30;
+    }
+
+    public function historyRetentionDays(): int
+    {
+        $value = filter_var($this->config->getValue(self::HISTORY_RETENTION_DAYS_PATH), FILTER_VALIDATE_INT);
+        return $value !== false && $value >= 1 && $value <= 365 ? $value : 30;
+    }
+
+    public function historyLimitPerHour(): int
+    {
+        $value = filter_var($this->config->getValue(self::HISTORY_LIMIT_PATH), FILTER_VALIDATE_INT);
+        return $value !== false && $value >= 1 && $value <= 100000 ? $value : 1000;
     }
 
     public function isGuestDenied(): bool

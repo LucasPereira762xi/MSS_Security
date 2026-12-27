@@ -15,11 +15,18 @@
     <type name="Magento\Framework\View\Element\UiComponent\DataProvider\CollectionFactory">
         <arguments><argument name="collections" xsi:type="array">
             <item name="mss_api_firewall_endpoints_listing_data_source" xsi:type="string">MSS\SecurityApiFirewall\Ui\EndpointGridCollection</item>
+            <item name="mss_api_firewall_history_listing_data_source" xsi:type="string">MSS\SecurityApiFirewall\Ui\HistoryGridCollection</item>
         </argument></arguments>
     </type>
     <virtualType name="MSS\SecurityApiFirewall\Ui\EndpointGridCollection" type="Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult">
         <arguments>
             <argument name="mainTable" xsi:type="string">mss_api_firewall_endpoint</argument>
+            <argument name="identifierName" xsi:type="string">entity_id</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="MSS\SecurityApiFirewall\Ui\HistoryGridCollection" type="Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult">
+        <arguments>
+            <argument name="mainTable" xsi:type="string">mss_api_firewall_blocked_request</argument>
             <argument name="identifierName" xsi:type="string">entity_id</argument>
         </arguments>
     </virtualType>

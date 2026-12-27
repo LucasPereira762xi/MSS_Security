@@ -15,21 +15,22 @@ class BlockEventPublisher
     {
     }
 
-    public function publish(RequestContext $context, string $reason): void
+    public function publish(RequestContext $context, string $reason): ?int
     {
         $key = 'mss_api_block_' . hash('sha256', $context->template() . '|' . $context->method());
         try {
             if ($this->cache->load($key)) {
-                return;
+                return null;
             }
             $this->cache->save('1', $key, [], 60);
-            $this->publisher->publishEvent('MSS_SecurityApiFirewall', 'api.request.blocked',
+            return $this->publisher->publishEvent('MSS_SecurityApiFirewall', 'api.request.blocked',
                 'REST request blocked by API firewall', 'warning',
                 ['request_path' => $context->template(), 'request_method' => $context->method(),
                     'metadata' => ['reason' => $reason]]);
         } catch (\Throwable $exception) {
             $this->logger->warning('API firewall blocked-event publication failed',
                 ['exception_class' => get_class($exception)]);
+            return null;
         }
     }
 }

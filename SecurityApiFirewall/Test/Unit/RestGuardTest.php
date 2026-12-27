@@ -17,10 +17,46 @@ use MSS\SecurityApiFirewall\Model\Policy\Repository;
 use MSS\SecurityApiFirewall\Plugin\Rest\Guard;
 use MSS\SecurityApiFirewall\Model\BlockEventPublisher;
 use MSS\SecurityApiFirewall\Model\Metrics\Trace;
+use MSS\SecurityApiFirewall\Model\History\Recorder as HistoryRecorder;
 use PHPUnit\Framework\TestCase;
 
 class RestGuardTest extends TestCase
 {
+    public function testDeniedRequestIsRecordedOnceWithReason(): void
+    {
+        $history = $this->createMock(HistoryRecorder::class);
+        $history->expects(self::once())->method('record')->with(
+            self::callback(static fn ($context) => $context->template() === '/V1/carts/:cartId'),
+            self::callback(static fn ($decision) => $decision->reason() === 'endpoint_disabled'),
+            null
+        );
+        $guard = $this->guard(new Decision(false, 'endpoint_disabled', 403), true, false, $history);
+        try {
+            $guard->aroundValidate($this->createMock(RequestValidator::class), static function (): void {});
+            self::fail('Denied request passed');
+        } catch (WebapiException $exception) {
+            self::assertSame(403, $exception->getHttpCode());
+        }
+    }
+
+    public function testAllowedAndObservedRequestsNotInBlockedHistory(): void
+    {
+        $history = $this->createMock(HistoryRecorder::class);
+        $history->expects(self::never())->method('record');
+        $this->guard(new Decision(true, 'no_mss_veto', 0), true, false, $history)
+            ->aroundValidate($this->createMock(RequestValidator::class), static function (): void {});
+        $this->guard(new Decision(false, 'endpoint_disabled', 403), true, false, $history, true)
+            ->aroundValidate($this->createMock(RequestValidator::class), static function (): void {});
+    }
+
+    public function testStorageFailureKeepsDeny(): void
+    {
+        $history = $this->createMock(HistoryRecorder::class);
+        $history->method('record')->willThrowException(new \RuntimeException('storage unavailable'));
+        $guard = $this->guard(new Decision(false, 'endpoint_disabled', 403), true, false, $history);
+        $this->expectException(WebapiException::class);
+        $guard->aroundValidate($this->createMock(RequestValidator::class), static function (): void {});
+    }
     public function testObserveDoesNotBlockOrPublishMssDenial(): void
     {
         $settings = $this->createMock(Settings::class);
@@ -232,10 +268,12 @@ class RestGuardTest extends TestCase
             $this->createMock(BlockEventPublisher::class), $identity);
     }
 
-    private function guard(Decision $decision, bool $enabled = true, bool $publisherFails = false): Guard
+    private function guard(Decision $decision, bool $enabled = true, bool $publisherFails = false,
+        ?HistoryRecorder $history = null, bool $observe = false): Guard
     {
         $settings = $this->createMock(Settings::class);
         $settings->method('isEnabled')->willReturn($enabled);
+        $settings->method('isObserve')->willReturn($observe);
         $engine = $this->createMock(Engine::class);
         $engine->method('evaluate')->willReturn($decision);
         $request = $this->createMock(Request::class);
@@ -247,6 +285,6 @@ class RestGuardTest extends TestCase
             $events->method('publish')->willThrowException(new \RuntimeException('event sink unavailable'));
         }
         return new Guard($settings, $engine, $router, $request, $events,
-            $this->createMock(UserContextInterface::class));
+            $this->createMock(UserContextInterface::class), null, $history);
     }
 }

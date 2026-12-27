@@ -104,4 +104,32 @@
         <constraint xsi:type="primary" referenceId="PRIMARY"><column name="metric_key"/></constraint>
         <index referenceId="MSS_API_METRIC_HOUR_RESULT" indexType="btree"><column name="hour_start"/><column name="result_type"/></index>
     </table>
+    <table name="mss_api_firewall_blocked_request" resource="default" engine="innodb" comment="MSS API Firewall Blocked Request History">
+        <column xsi:type="bigint" name="entity_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" on_update="false" comment="Blocked At UTC"/>
+        <column xsi:type="varchar" name="protocol" length="16" nullable="false" comment="Protocol"/>
+        <column xsi:type="varchar" name="route_template" length="1024" nullable="false" comment="Safe Route Template"/>
+        <column xsi:type="varchar" name="http_method" length="16" nullable="false" comment="HTTP Method"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="true" comment="Store ID"/>
+        <column xsi:type="varchar" name="actor_type" length="16" nullable="false" comment="Actor Type"/>
+        <column xsi:type="int" name="actor_id" unsigned="true" nullable="true" comment="Authenticated Actor ID"/>
+        <column xsi:type="varchar" name="ip_address" length="45" nullable="true" comment="Canonical Peer IP"/>
+        <column xsi:type="varchar" name="reason" length="40" nullable="false" comment="MSS Denial Reason"/>
+        <column xsi:type="varchar" name="rule_key" length="64" nullable="false" comment="Scoped Denial Rule Hash"/>
+        <column xsi:type="smallint" name="http_status" unsigned="true" nullable="false" comment="HTTP Status"/>
+        <column xsi:type="varchar" name="correlation_id" length="32" nullable="false" comment="Generated Correlation ID"/>
+        <column xsi:type="int" name="parent_event_id" unsigned="true" nullable="true" comment="Published Parent Event ID"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="entity_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="MSS_API_BLOCK_CORRELATION"><column name="correlation_id"/></constraint>
+        <index referenceId="MSS_API_BLOCK_CREATED" indexType="btree"><column name="created_at"/></index>
+        <index referenceId="MSS_API_BLOCK_REASON_DATE" indexType="btree"><column name="reason"/><column name="created_at"/></index>
+        <index referenceId="MSS_API_BLOCK_METHOD_DATE" indexType="btree"><column name="http_method"/><column name="created_at"/></index>
+        <index referenceId="MSS_API_BLOCK_PROTOCOL_DATE" indexType="btree"><column name="protocol"/><column name="created_at"/></index>
+    </table>
+    <table name="mss_api_firewall_blocked_hour" resource="default" engine="innodb" comment="MSS Blocked History Volume Accounting">
+        <column xsi:type="int" name="hour_start" unsigned="true" nullable="false" comment="Hour Start Unix UTC"/>
+        <column xsi:type="int" name="recorded_count" unsigned="true" nullable="false" comment="Detailed Records"/>
+        <column xsi:type="bigint" name="dropped_count" unsigned="true" nullable="false" comment="Dropped Details"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="hour_start"/></constraint>
+    </table>
 </schema>

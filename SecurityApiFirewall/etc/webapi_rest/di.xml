@@ -10,6 +10,12 @@
         <plugin name="mss_api_firewall_rest_metrics" type="MSS\SecurityApiFirewall\Plugin\Rest\Metrics" sortOrder="40"/>
     </type>
     <type name="MSS\SecurityApiFirewall\Plugin\Rest\Guard">
-        <arguments><argument name="trace" xsi:type="object">MSS\SecurityApiFirewall\Model\Metrics\Trace</argument></arguments>
+        <arguments>
+            <argument name="trace" xsi:type="object">MSS\SecurityApiFirewall\Model\Metrics\Trace</argument>
+            <argument name="history" xsi:type="object">MSS\SecurityApiFirewall\Model\History\Recorder</argument>
+        </arguments>
+    </type>
+    <type name="MSS\SecurityApiFirewall\Model\History\Recorder">
+        <arguments><argument name="storeManager" xsi:type="object">Magento\Store\Model\StoreManagerInterface</argument></arguments>
     </type>
 </config>

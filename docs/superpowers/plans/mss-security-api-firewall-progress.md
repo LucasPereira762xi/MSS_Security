@@ -1,10 +1,18 @@
 # MSS Security API Firewall — progresso
 
+## Fase 9 — histórico de bloqueios REST (27/12/2026)
+
+- Autorizada apenas a Fase 9. Implementação local: tabela de histórico de negativas MSS efetivas, contador horário de detalhes gravados/descartados, cap transacional padrão 1000/h, retenção padrão 30 dias, cron, listing Admin filtrável com ACL própria e alertas deduplicados. Nenhuma mudança da Fase 10 foi iniciada.
+- Decisão de arquitetura: o `Guard` continua publicando o único `api.request.blocked` agregado existente e passa o ID retornado ao histórico; quando a publicação é suprimida ou falha, `parent_event_id` é nulo. `correlation_id` é aleatório e interno. O histórico usa apenas template/método seguros, motivo enumerado, peer IP válido e identidade nativa quando disponível. Em observe não se grava detalhe.
+- TDD e verificação: `RestGuardTest` mostrou falha por ausência da gravação e passou após integração. Os testes de persistência falharam antes da implementação e passaram com banco temporário; o teste de retenção detectou remoção indevida do contador da hora parcial e passou após correção. Um teste adicional encontrou ACL do histórico herdando acesso de leitura de endpoints; a ACL foi separada. O teste do alerta de volume mostrou ausência do evento agregado e passou após a inclusão. Unit filho 107 testes/267 assertions, Integration filho 22/194, Unit pai 63/177, Integration pai 2/17 com 1 teste preexistente ignorado. Dez XMLs passaram pelo XSD nativo Magento; `setup:di:compile` concluiu duas vezes, inclusive após o dry-run.
+- No Docker isolado, as duas tabelas da Fase 9 foram criadas manualmente porque `setup:db:status` já indicava pendências globais. Foram alinhadas ao SQL declarativo do Magento; o segundo dry-run listou somente `swissup_cachewarmer_log`. GET `/rest/V1/directory/countries` passou de 200 para 403 com regra temporária. A negativa gerou uma linha do histórico com `endpoint_disabled`, correlation ID e `parent_event_id=53`, que aponta para `api.request.blocked` do pai. Após remover a regra e desligar o switch, GET voltou a 200; leitura confirmou regra ausente e switch `0`. O data provider Admin leu a linha persistida (total 1, gravados 24h 1, descartados 0). Veja `docs/superpowers/evidence/mss-api-firewall-phase-9.txt`.
+- Gate ainda aberto: `setup:upgrade` normal não foi executado por alteração de schema Swissup; não houve navegação Admin autenticada nem captura visual. O data provider da tela foi exercitado com a linha persistida, mas isso não equivale a inspeção no navegador. Não declarar homologação completa da fase até esses passos. Fase 10 depende de autorização explícita separada.
+
 ## Fase 8 — monitoramento REST (26/12/2026)
 
 - Implementação local autorizada: coleta horária agregada, modo observe sem veto MSS, retenção configurável, tela Admin feita como listing UI component Magento e indicadores do pai. Nenhuma linha individual de request é armazenada.
 - O teste HTTP inicial usou tabela temporária. Após correção da tela, a tabela persistente existente no Magento local recebeu cinco chamadas REST reais, totalizando cinco registros agregados; coleta local ligada, observe e enforcement desligados. Veja `docs/superpowers/evidence/mss-api-firewall-phase-8.txt`.
-- Gate aberto: `setup:db:status` ainda indica schema declarativo desatualizado; não houve sessão Admin autenticada nem matriz HTTP de observe e carga representativa. Fase 9 não iniciada.
+- Gate aberto: `setup:db:status` ainda indica schema declarativo desatualizado; não houve sessão Admin autenticada nem matriz HTTP de observe e carga representativa. A Fase 9 está registrada acima.
 
 ## Fase 7 — rate limiting REST (26/12/2026)
 

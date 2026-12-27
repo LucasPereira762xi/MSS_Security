@@ -1,0 +1,10 @@
+<div class="admin__field-note" data-bind="if: history() &amp;&amp; history().history_summary">
+    <span>Last 24 hours: </span>
+    <span data-bind="text: history().history_summary.recorded"></span>
+    <span> detailed MSS blocks; </span>
+    <span data-bind="text: history().history_summary.dropped"></span>
+    <span> details dropped after the hourly cap. Aggregate metrics remain separate.</span>
+</div>
+<div class="message message-error" data-bind="if: history() &amp;&amp; history().history_error">
+    <span data-bind="text: history().history_error"></span>
+</div>

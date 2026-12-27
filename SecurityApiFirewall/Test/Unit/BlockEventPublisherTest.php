@@ -28,10 +28,10 @@ class BlockEventPublisherTest extends TestCase
             'MSS_SecurityApiFirewall', 'api.request.blocked', self::anything(), 'warning',
             ['request_path' => '/V1/guest-carts/:cartId', 'request_method' => 'GET',
                 'metadata' => ['reason' => 'endpoint_disabled']]
-        );
+        )->willReturn(17);
         $events = new BlockEventPublisher($cache, $publisher, new NullLogger());
         $context = new RequestContext('rest', '/V1/guest-carts/:cartId', 'GET');
-        $events->publish($context, 'endpoint_disabled');
-        $events->publish($context, 'endpoint_disabled');
+        self::assertSame(17, $events->publish($context, 'endpoint_disabled'));
+        self::assertNull($events->publish($context, 'endpoint_disabled'));
     }
 }

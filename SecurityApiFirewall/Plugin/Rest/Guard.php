@@ -13,12 +13,13 @@ use MSS\SecurityApiFirewall\Model\Policy\Engine;
 use MSS\SecurityApiFirewall\Model\Policy\RequestContext;
 use MSS\SecurityApiFirewall\Model\Settings;
 use MSS\SecurityApiFirewall\Model\Metrics\Trace;
+use MSS\SecurityApiFirewall\Model\History\Recorder as HistoryRecorder;
 
 class Guard
 {
     public function __construct(private Settings $settings, private Engine $engine, private Router $router,
         private Request $request, private BlockEventPublisher $events, private UserContextInterface $userContext,
-        private ?Trace $trace = null)
+        private ?Trace $trace = null, private ?HistoryRecorder $history = null)
     {
     }
 
@@ -65,10 +66,16 @@ class Guard
             return $result;
         }
         if (!$decision->isAllowed()) {
+            $parentEventId = null;
             try {
-                $this->events->publish($context, $decision->reason());
+                $parentEventId = $this->events->publish($context, $decision->reason());
             } catch (\Throwable $ignored) {
                 // An already denied request stays denied if telemetry is unavailable.
+            }
+            try {
+                $this->history?->record($context, $decision, $parentEventId);
+            } catch (\Throwable $ignored) {
+                // History storage never changes an enforcement decision.
             }
             $exception = new BlockedRequestException(
                 __($decision->httpStatus() === 429 ? 'Too Many Requests' : 'Forbidden'),

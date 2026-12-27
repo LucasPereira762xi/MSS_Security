@@ -10,6 +10,15 @@
                 <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
             </field>
         </group>
+        <group id="history" translate="label" sortOrder="40" showInDefault="1" showInWebsite="0" showInStore="0">
+            <label>Blocked request history</label>
+            <field id="retention_days" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>History retention days</label><comment>1 to 365 days. Invalid values use 30 days.</comment><validate>required-entry validate-digits</validate>
+            </field>
+            <field id="detail_limit_per_hour" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Detailed records per hour</label><comment>Installation-wide cap, 1 to 100000. Further denials remain blocked and count as dropped details. Invalid values use 1000.</comment><validate>required-entry validate-digits</validate>
+            </field>
+        </group>
         <group id="guest" translate="label" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
             <label>Guest access</label>
             <field id="deny_guest" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
