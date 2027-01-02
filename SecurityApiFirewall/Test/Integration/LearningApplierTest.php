@@ -95,10 +95,14 @@ class LearningApplierTest extends TestCase
             $session = $this->createMock(Session::class);
             $session->method('run')->willReturn(['status' => 'ended']);
             $recommendations = $this->createMock(Recommendations::class);
-            $recommendations->method('forRun')->willReturn([$suggestion]);
+            $currentSuggestion = $suggestion;
+            $recommendations->method('forRun')->willReturnCallback(
+                static function () use (&$currentSuggestion): array { return [$currentSuggestion]; });
             $rates = $this->createMock(RuleRepository::class);
             $rates->method('setRule')->willReturnCallback(static function ($scope, $route, $method,
                 $max, $window) use ($db, $rate): bool {
+                $lockName = 'mssaf' . substr(hash('sha256', 'rest|' . $route . '|' . $method), 0, 58);
+                self::assertNotFalse($db->fetchOne('SELECT IS_USED_LOCK(?)', [$lockName]));
                 $key = hash('sha256', $route . '|' . $method);
                 $db->delete($rate, ['policy_key = ?' => $key]);
                 if ($max !== null) {
@@ -111,8 +115,19 @@ class LearningApplierTest extends TestCase
                 $this->createMock(GraphQlPolicies::class),
                 $this->createMock(RecordPublisherInterface::class));
             self::assertTrue($applier->apply(1, $suggestion['id'], hash('sha256', 'null'), 9));
+            $lockName = 'mssaf' . substr(hash('sha256', 'rest|/V1/test|GET'), 0, 58);
+            self::assertNull($db->fetchOne('SELECT IS_USED_LOCK(?)', [$lockName]));
             self::assertSame(40, (int) $db->fetchOne('SELECT max_requests FROM ' . $db->quoteIdentifier($rate)));
             self::assertFalse($applier->apply(1, $suggestion['id'], hash('sha256', 'null'), 9));
+            $currentSuggestion['id'] = str_repeat('c', 64);
+            $currentSuggestion['current'] = ['max_requests' => 40, 'window_seconds' => 3600];
+            try {
+                $applier->apply(2, $currentSuggestion['id'], Applier::currentHash($currentSuggestion['current']), 9);
+                self::fail('Overlapping rate suggestion was accepted');
+            } catch (\LogicException $expected) {
+                self::assertSame('Another learning suggestion already controls this rate rule',
+                    $expected->getMessage());
+            }
             $id = (int) $db->fetchOne('SELECT application_id FROM ' . $db->quoteIdentifier($app));
             $db->update($rate, ['max_requests' => 50]);
             self::assertFalse($applier->revert($id, 9));

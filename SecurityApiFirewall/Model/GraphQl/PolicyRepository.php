@@ -109,6 +109,11 @@ class PolicyRepository
         $this->cache->remove(self::CACHE);
     }
 
+    public function invalidateTransactionalCache(): void
+    {
+        $this->cache->remove(self::CACHE);
+    }
+
     public static function validField(string $field): bool
     {
         return strlen($field) <= 255 && (bool) preg_match('/^(Query|Mutation)\.[_A-Za-z][_0-9A-Za-z]*$/D', $field);

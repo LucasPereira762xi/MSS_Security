@@ -155,6 +155,13 @@ class RuleRepository
         return true;
     }
 
+    public function invalidateTransactionalCache(): void
+    {
+        $this->lastValid = null;
+        $this->cache->remove(self::CACHE_KEY);
+        $this->cache->remove(self::LAST_GOOD_KEY);
+    }
+
     private function validSnapshot($snapshot): bool
     {
         if (!is_array($snapshot)) {

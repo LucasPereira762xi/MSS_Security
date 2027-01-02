@@ -11,14 +11,16 @@ Arquitetura verificada:
 TDD observado: testes de Settings, Session, Recorder, Report, Recommendations, Metrics REST, Adapter GraphQL e Applier foram criados antes da respectiva implementação e falharam no estado inicial; passaram após implementar. O teste REST de falha nativa antes do trace e o teste de preservação dos demais controles GraphQL também passaram.
 
 Verificação final:
-- Filho Unit: 130 testes, 317 assertions, OK.
-- Filho Integration: 30 testes, 255 assertions, OK. Tabelas de fase usadas por esses testes são TEMPORARY e removidas ao final.
+- Filho Unit: 131 testes, 322 assertions, OK.
+- Filho Integration: 30 testes, 263 assertions, OK. Tabelas de fase usadas por esses testes são TEMPORARY e removidas ao final.
 - Pai Unit: 63 testes, 177 assertions, OK.
 - Pai Integration: 2 testes, 17 assertions, 1 skipped preexistente.
-- setup:di:compile: "Generated code and dependency injection configuration successfully."
+- setup:di:compile: "Generated code and dependency injection configuration successfully." Uma tentativa simultânea às suítes falhou ao limpar `generated/code/Magento` por disputa de arquivos; repetição isolada concluiu com exit 0.
 - setup:upgrade --dry-run=1 --no-interaction --keep-generated: exit 0; flush de caches e simulação de upgrade, sem aplicar schema.
 - setup:db:status: exit 2, "Declarative Schema is not up to date". O upgrade real continua pendente, junto com diferenças de outras fases/módulos já documentadas.
 - 18 XMLs do módulo bem formados no PHP do contêiner; PHP lint dos novos modelos, controllers, cron e template; node --check do confirm-learning.js; git diff --check: OK.
 - ScopeConfigInterface via Magento bootstrap: Settings::isLearningEnabled() = false. REST master switch configurado = 0; GraphQL enabled sem valor salvo. `config:show mss_api_firewall/learning/enabled` não reconhece o path porque é interno à sessão e não consta no system.xml.
 
 Limites: não foi executado setup:upgrade real nem criada sessão de aprendizado no banco persistente. Não houve navegação Admin autenticada, screenshot, tráfego HTTP com learning ligado, compra/checkout, identidade real de integração/cliente, async/bulk, cache/CDN ou ciclo ERP mensal. A UI e os controllers passaram em DI/lint, mas ACL, form key e confirmação precisam de prova na sessão Admin instalada. Fase 11 permanece em validação local, sem homologação ou release.
+
+Revisão de código após commit 5b45ca1: identificou retorno indevido do enforcement GraphQL ao encerrar learning, leitura completa da baseline em memória e race entre aplicação/reversão. Correções: observe passa a simular GraphQL mesmo sem sessão ativa (teste RED→GREEN); Report::usage agrega por rota e pico no SQL, retornando à aplicação somente o resumo; Applier serializa operações por escopo com GET_LOCK, relê estado sob transação/SELECT FOR UPDATE, e revalida duplicidade/staleness. Teste de integração observa lock durante gravação e liberado depois, além de colisão de sugestão de outra sessão. A UI agora mostra primeira/última observação e IDs de integrações autenticadas por rota. Teste concorrente com dois processos e edição externa simultânea não foi executado.

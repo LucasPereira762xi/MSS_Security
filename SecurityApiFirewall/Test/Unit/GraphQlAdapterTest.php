@@ -27,6 +27,40 @@ use Psr\Log\LoggerInterface;
 
 class GraphQlAdapterTest extends TestCase
 {
+    public function testObserveAfterLearningEndStillSimulatesGraphQlVeto(): void
+    {
+        $settings = $this->createMock(Settings::class);
+        $settings->method('isGraphQlEnabled')->willReturn(true);
+        $settings->method('isObserve')->willReturn(true);
+        $session = $this->createMock(Session::class);
+        $session->method('mode')->willReturn(null);
+        $request = $this->createMock(HttpRequest::class);
+        $request->method('isPost')->willReturn(true);
+        $request->method('getContent')->willReturn('{"query":"{ products(search:\"x\") { total_count } }"}');
+        $request->method('getMethod')->willReturn('POST');
+        $factory = $this->createMock(ContextFactoryInterface::class);
+        $factory->method('create')->willReturn($this->createMock(ContextInterface::class));
+        $guard = $this->createMock(Guard::class);
+        $guard->expects(self::once())->method('evaluate')->with(self::anything(), self::anything(), true)
+            ->willReturn([new Decision(false, 'graphql_field_disabled', 403),
+                new RequestContext('graphql', '/graphql/Query.products', 'POST')]);
+        $history = $this->createMock(HistoryRecorder::class);
+        $history->expects(self::never())->method('record');
+        $events = $this->createMock(BlockEventPublisher::class);
+        $events->expects(self::never())->method('publish');
+        $response = $this->createMock(HttpResponse::class);
+        $response->method('getHttpResponseCode')->willReturn(200);
+        $response->method('getBody')->willReturn('{"data":{"products":{}}}');
+        $adapter = new Adapter($settings, new RequestReader(), new Inspector(), $guard,
+            $factory, $this->createMock(HttpRequestProcessor::class), $response,
+            $events, $history, $this->createMock(MetricsRecorder::class),
+            $this->createMock(Clock::class), $this->createMock(LoggerInterface::class), $session);
+        $called = false;
+        self::assertSame($response, $adapter->aroundDispatch($this->createMock(Controller::class),
+            static function () use (&$called, $response) { $called = true; return $response; }, $request));
+        self::assertTrue($called);
+    }
+
     public function testLearningSimulatesGraphQlDenyAndRecordsEachRootFieldOnce(): void
     {
         $settings = $this->createMock(Settings::class);

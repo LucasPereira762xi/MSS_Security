@@ -31,7 +31,9 @@ class LearningRecommendationsTest extends TestCase
                 'rest|/V1/failed|GET' => ['success' => 0, 'native_failure' => 30,
                     'guest_success' => 0, 'peak_hour' => 0, 'observed_hours' => 0],
                 'rest|/V1/live|GET' => ['success' => 30, 'native_failure' => 0,
-                    'guest_success' => 20, 'peak_hour' => 18, 'observed_hours' => 2],
+                    'guest_success' => 20, 'peak_hour' => 18, 'observed_hours' => 2,
+                    'first_seen_at' => 3600, 'last_seen_at' => 7210,
+                    'integration_ids' => [42]],
             ]);
             $catalog = $this->createMock(Catalog::class);
             $catalog->method('fields')->willReturn([]);
@@ -50,6 +52,8 @@ class LearningRecommendationsTest extends TestCase
             self::assertSame(['max_requests' => 28, 'window_seconds' => 3600],
                 $byKind['/V1/live|hourly_rate']['proposed']);
             self::assertTrue($byKind['/V1/live|hourly_rate']['actionable']);
+            self::assertSame(3600, $byKind['/V1/live|hourly_rate']['first_seen_at']);
+            self::assertSame([42], $byKind['/V1/live|hourly_rate']['integration_ids']);
         } finally {
             $db->query('DROP TEMPORARY TABLE IF EXISTS ' . $table);
         }

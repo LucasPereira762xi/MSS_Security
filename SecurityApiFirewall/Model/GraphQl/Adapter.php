@@ -39,10 +39,12 @@ class Adapter
         } catch (\Throwable $ignored) {
             $learningMode = null;
         }
-        if (!$request instanceof HttpRequest || (!$this->settings->isGraphQlEnabled() && $learningMode === null)) {
+        $observe = $this->settings->isObserve();
+        if (!$request instanceof HttpRequest || (!$this->settings->isGraphQlEnabled()
+            && $learningMode === null && !$observe)) {
             return $proceed($request);
         }
-        $simulate = $learningMode !== null;
+        $simulate = $learningMode !== null || $observe;
         $start = hrtime(true);
         $context = new RequestContext('graphql', '/graphql/_unknown', (string) $request->getMethod());
         $resultType = 'native_failure';

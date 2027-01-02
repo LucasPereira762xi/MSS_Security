@@ -39,13 +39,22 @@ class Recommendations
         foreach ($this->graphQlCatalog->fields() as $field) {
             $template = '/graphql/' . $field;
             $sample = ['success' => 0, 'guest_success' => 0, 'native_failure' => 0,
-                'would_block' => 0, 'peak_hour' => 0, 'observed_hours' => 0];
+                'would_block' => 0, 'peak_hour' => 0, 'observed_hours' => 0,
+                'first_seen_at' => null, 'last_seen_at' => null, 'integration_ids' => []];
             foreach (['GET', 'POST'] as $method) {
                 $part = $usage['graphql|' . $template . '|' . $method] ?? [];
                 foreach (['success', 'guest_success', 'native_failure', 'would_block'] as $name) {
                     $sample[$name] += (int) ($part[$name] ?? 0);
                 }
                 $sample['observed_hours'] = max($sample['observed_hours'], (int) ($part['observed_hours'] ?? 0));
+                if (isset($part['first_seen_at'])) {
+                    $sample['first_seen_at'] = $sample['first_seen_at'] === null
+                        ? (int) $part['first_seen_at'] : min($sample['first_seen_at'], (int) $part['first_seen_at']);
+                    $sample['last_seen_at'] = $sample['last_seen_at'] === null
+                        ? (int) $part['last_seen_at'] : max($sample['last_seen_at'], (int) $part['last_seen_at']);
+                }
+                $sample['integration_ids'] = array_values(array_unique(array_merge(
+                    $sample['integration_ids'], $part['integration_ids'] ?? [])));
             }
             // The field rule spans both HTTP methods. Total observed success is a safe upper bound
             // on any one hour when GET and POST hourly peaks do not coincide.
@@ -71,7 +80,9 @@ class Recommendations
             'http_method' => $method, 'successful_use' => $success,
             'native_failure' => (int) ($sample['native_failure'] ?? 0),
             'guest_success' => $guest, 'current' => $current, 'proposed' => null,
-            'actionable' => false];
+            'first_seen_at' => $sample['first_seen_at'] ?? null,
+            'last_seen_at' => $sample['last_seen_at'] ?? null,
+            'integration_ids' => $sample['integration_ids'] ?? [], 'actionable' => false];
         if ($success === 0) {
             $result[] = $this->item($runId, $common, 'not_observed');
             return;

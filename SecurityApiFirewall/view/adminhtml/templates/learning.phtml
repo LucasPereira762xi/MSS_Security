@@ -58,6 +58,7 @@ $saveUrl = $block->getUrl('mss_api_firewall/learning/save');
         <table class="data-grid"><thead><tr>
             <th><?= $block->escapeHtml(__('Route / field')) ?></th><th><?= $block->escapeHtml(__('Method')) ?></th>
             <th><?= $block->escapeHtml(__('Finding')) ?></th><th><?= $block->escapeHtml(__('Sample')) ?></th>
+            <th><?= $block->escapeHtml(__('Observation span / integrations')) ?></th>
             <th><?= $block->escapeHtml(__('Current → proposed')) ?></th><th><?= $block->escapeHtml(__('Action')) ?></th>
         </tr></thead><tbody>
         <?php foreach (array_slice($suggestions, ($page - 1) * 20, 20) as $item): ?>
@@ -67,6 +68,10 @@ $saveUrl = $block->getUrl('mss_api_firewall/learning/save');
                 <td><?= $block->escapeHtml($item['kind']) ?></td>
                 <td><?= $block->escapeHtml(__('Success %1 / failure %2 / guest %3 / hours %4',
                     $item['successful_use'], $item['native_failure'], $item['guest_success'], $item['observed_hours'] ?? 0)) ?></td>
+                <td><?= $block->escapeHtml(__('First %1 · Last %2 UTC · Integrations %3',
+                    $item['first_seen_at'] ? gmdate('Y-m-d H:i', (int) $item['first_seen_at']) : __('None'),
+                    $item['last_seen_at'] ? gmdate('Y-m-d H:i', (int) $item['last_seen_at']) : __('None'),
+                    $item['integration_ids'] ? implode(', ', $item['integration_ids']) : __('None'))) ?></td>
                 <td><?= $block->escapeHtml($item['current'] ? $item['current']['max_requests'] . '/' . $item['current']['window_seconds'] . 's' : (string) __('No local rate')) ?> →
                     <?= $block->escapeHtml($item['proposed'] ? $item['proposed']['max_requests'] . '/' . $item['proposed']['window_seconds'] . 's' : (string) __('Review only')) ?></td>
                 <td>

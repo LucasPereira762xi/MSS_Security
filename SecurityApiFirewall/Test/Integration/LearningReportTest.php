@@ -36,16 +36,25 @@ class LearningReportTest extends TestCase
                     'last_seen_at' => $hour + 10,
                 ]);
             }
+            $db->insert($resource->getTableName('mss_api_firewall_learning_hour'), [
+                'sample_key' => 'e', 'run_id' => 5, 'hour_start' => 7200,
+                'protocol' => 'rest', 'route_template' => '/V1/integration',
+                'http_method' => 'POST', 'actor_type' => 'integration',
+                'integration_id' => 42, 'outcome' => 'native_success',
+                'request_count' => 1, 'first_seen_at' => 7201, 'last_seen_at' => 7202,
+            ]);
             $report = new Report($resource);
             $summary = $report->summary(5);
             self::assertSame(30, $summary['native_failure']);
-            self::assertSame(22, $summary['native_success']);
+            self::assertSame(23, $summary['native_success']);
             self::assertSame(8, $summary['would_block']);
             $usage = $report->usage(5);
             self::assertSame(0, $usage['rest|/V1/failed|GET']['success']);
             self::assertSame(30, $usage['rest|/V1/live|GET']['success']);
             self::assertSame(18, $usage['rest|/V1/live|GET']['peak_hour']);
             self::assertSame(20, $usage['rest|/V1/live|GET']['guest_success']);
+            self::assertSame([42], $usage['rest|/V1/integration|POST']['integration_ids']);
+            self::assertSame(7201, $usage['rest|/V1/integration|POST']['first_seen_at']);
         } finally {
             $db->query('DROP TEMPORARY TABLE IF EXISTS ' . $table);
         }
