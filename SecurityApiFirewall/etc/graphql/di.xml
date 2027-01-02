@@ -3,4 +3,10 @@
     <type name="Magento\GraphQl\Controller\GraphQl">
         <plugin name="mss_api_firewall_graphql_guard" type="MSS\SecurityApiFirewall\Model\GraphQl\Adapter" sortOrder="50"/>
     </type>
+    <type name="MSS\SecurityApiFirewall\Model\GraphQl\Adapter">
+        <arguments>
+            <argument name="learningSession" xsi:type="object">MSS\SecurityApiFirewall\Model\Learning\Session</argument>
+            <argument name="learningRecorder" xsi:type="object">MSS\SecurityApiFirewall\Model\Learning\Recorder</argument>
+        </arguments>
+    </type>
 </config>

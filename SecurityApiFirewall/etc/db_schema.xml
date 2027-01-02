@@ -148,4 +148,51 @@
         <constraint xsi:type="primary" referenceId="PRIMARY"><column name="field_key"/></constraint>
         <constraint xsi:type="unique" referenceId="MSS_API_GRAPHQL_FIELD"><column name="field_name"/></constraint>
     </table>
+    <table name="mss_api_firewall_learning_run" resource="default" engine="innodb" comment="MSS API Learning Runs">
+        <column xsi:type="int" name="run_id" unsigned="true" nullable="false" identity="true" comment="Run ID"/>
+        <column xsi:type="varchar" name="status" length="16" nullable="false" comment="Run Status"/>
+        <column xsi:type="smallint" name="active_slot" unsigned="true" nullable="true" comment="Singleton Active Slot"/>
+        <column xsi:type="int" name="started_at" unsigned="true" nullable="false" comment="Start Unix UTC"/>
+        <column xsi:type="int" name="ends_at" unsigned="true" nullable="false" comment="End Unix UTC"/>
+        <column xsi:type="int" name="ended_at" unsigned="true" nullable="true" comment="Actual End Unix UTC"/>
+        <column xsi:type="int" name="started_by" unsigned="true" nullable="true" comment="Admin Actor ID"/>
+        <column xsi:type="int" name="ended_by" unsigned="true" nullable="true" comment="Ending Admin Actor ID"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="run_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="MSS_API_LEARNING_ACTIVE_SLOT"><column name="active_slot"/></constraint>
+        <index referenceId="MSS_API_LEARNING_RUN_STATUS" indexType="btree"><column name="status"/><column name="ends_at"/></index>
+    </table>
+    <table name="mss_api_firewall_learning_hour" resource="default" engine="innodb" comment="MSS API Learning Hourly Baseline">
+        <column xsi:type="varchar" name="sample_key" length="64" nullable="false" comment="Hashed Sample Key"/>
+        <column xsi:type="int" name="run_id" unsigned="true" nullable="false" comment="Learning Run ID"/>
+        <column xsi:type="int" name="hour_start" unsigned="true" nullable="false" comment="Hour Start Unix UTC"/>
+        <column xsi:type="varchar" name="protocol" length="16" nullable="false" comment="API Protocol"/>
+        <column xsi:type="varchar" name="route_template" length="1024" nullable="false" comment="Normalized Route Or Root Field"/>
+        <column xsi:type="varchar" name="http_method" length="16" nullable="false" comment="HTTP Method"/>
+        <column xsi:type="varchar" name="actor_type" length="16" nullable="false" comment="Actor Type"/>
+        <column xsi:type="int" name="integration_id" unsigned="true" nullable="false" default="0" comment="Successful Integration ID Or Zero"/>
+        <column xsi:type="varchar" name="outcome" length="20" nullable="false" comment="Native Outcome Or Simulated Veto"/>
+        <column xsi:type="bigint" name="request_count" unsigned="true" nullable="false" comment="Sample Count"/>
+        <column xsi:type="int" name="first_seen_at" unsigned="true" nullable="false" comment="First Seen Unix UTC"/>
+        <column xsi:type="int" name="last_seen_at" unsigned="true" nullable="false" comment="Last Seen Unix UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="sample_key"/></constraint>
+        <index referenceId="MSS_API_LEARNING_HOUR_RUN" indexType="btree"><column name="run_id"/><column name="hour_start"/></index>
+    </table>
+    <table name="mss_api_firewall_learning_application" resource="default" engine="innodb" comment="MSS Learning Applied Suggestions">
+        <column xsi:type="int" name="application_id" unsigned="true" nullable="false" identity="true" comment="Application ID"/>
+        <column xsi:type="int" name="run_id" unsigned="true" nullable="false" comment="Learning Run ID"/>
+        <column xsi:type="varchar" name="suggestion_id" length="64" nullable="false" comment="Suggestion ID"/>
+        <column xsi:type="varchar" name="protocol" length="16" nullable="false" comment="API Protocol"/>
+        <column xsi:type="varchar" name="route_template" length="1024" nullable="false" comment="Route Or Root Field"/>
+        <column xsi:type="varchar" name="http_method" length="16" nullable="false" comment="HTTP Method"/>
+        <column xsi:type="varchar" name="status" length="16" nullable="false" comment="Application Status"/>
+        <column xsi:type="text" name="previous_json" nullable="false" comment="Previous Rule JSON"/>
+        <column xsi:type="text" name="proposed_json" nullable="false" comment="Applied Rule JSON"/>
+        <column xsi:type="int" name="applied_at" unsigned="true" nullable="false" comment="Applied Unix UTC"/>
+        <column xsi:type="int" name="reverted_at" unsigned="true" nullable="true" comment="Reverted Unix UTC"/>
+        <column xsi:type="int" name="applied_by" unsigned="true" nullable="false" comment="Applying Admin ID"/>
+        <column xsi:type="int" name="reverted_by" unsigned="true" nullable="true" comment="Reverting Admin ID"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="application_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="MSS_API_LEARNING_SUGGESTION"><column name="suggestion_id"/></constraint>
+        <index referenceId="MSS_API_LEARNING_APP_RUN" indexType="btree"><column name="run_id"/><column name="status"/></index>
+    </table>
 </schema>

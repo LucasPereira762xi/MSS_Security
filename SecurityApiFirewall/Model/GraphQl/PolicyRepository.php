@@ -99,6 +99,16 @@ class PolicyRepository
         $this->cache->remove(self::CACHE);
     }
 
+    public function remove(string $field): void
+    {
+        if (!self::validField($field)) {
+            throw new \InvalidArgumentException('Invalid GraphQL root field');
+        }
+        $this->resource->getConnection()->delete($this->resource->getTableName(self::TABLE),
+            ['field_key = ?' => hash('sha256', $field)]);
+        $this->cache->remove(self::CACHE);
+    }
+
     public static function validField(string $field): bool
     {
         return strlen($field) <= 255 && (bool) preg_match('/^(Query|Mutation)\.[_A-Za-z][_0-9A-Za-z]*$/D', $field);

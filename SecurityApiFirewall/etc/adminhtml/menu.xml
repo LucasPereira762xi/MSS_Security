@@ -5,5 +5,6 @@
         <add id="MSS_SecurityApiFirewall::metrics" title="API Firewall / Metrics" module="MSS_SecurityApiFirewall" sortOrder="41" parent="MSS_Security::mss_security_menu" action="mss_api_firewall/metrics/index" resource="MSS_SecurityApiFirewall::view" translate="title"/>
         <add id="MSS_SecurityApiFirewall::history" title="API Firewall / Blocked Requests" module="MSS_SecurityApiFirewall" sortOrder="42" parent="MSS_Security::mss_security_menu" action="mss_api_firewall/history/index" resource="MSS_SecurityApiFirewall::history" translate="title"/>
         <add id="MSS_SecurityApiFirewall::graphql" title="API Firewall / GraphQL" module="MSS_SecurityApiFirewall" sortOrder="43" parent="MSS_Security::mss_security_menu" action="mss_api_firewall/graphql/index" resource="MSS_SecurityApiFirewall::graphql_view" translate="title"/>
+        <add id="MSS_SecurityApiFirewall::learning" title="API Firewall / Learning" module="MSS_SecurityApiFirewall" sortOrder="44" parent="MSS_Security::mss_security_menu" action="mss_api_firewall/learning/index" resource="MSS_SecurityApiFirewall::learning_view" translate="title"/>
     </menu>
 </config>

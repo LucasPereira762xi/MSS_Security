@@ -1,0 +1,112 @@
+<?php
+/** @var \MSS\SecurityApiFirewall\Block\Adminhtml\Learning $block */
+$run = $block->run();
+$latest = $block->latestRun();
+$runId = (int) ($run['run_id'] ?? 0);
+$manage = $block->canManage();
+$page = $block->page();
+$summary = $runId ? $block->summary($runId) : [];
+$suggestions = $runId ? $block->suggestions($runId) : [];
+$applications = [];
+foreach ($runId ? $block->applications($runId) : [] as $application) {
+    $applications[$application['suggestion_id']] = $application;
+}
+$saveUrl = $block->getUrl('mss_api_firewall/learning/save');
+?>
+<section class="mss-shell mss-center" aria-labelledby="learning-title">
+    <div class="mss-center-head">
+        <span class="mss-kicker">MSS / API Firewall</span>
+        <h2 id="learning-title"><?= $block->escapeHtml(__('Learning mode')) ?></h2>
+        <p><?= $block->escapeHtml(__('Opt-in observation. Magento handles requests normally; learning never enables enforcement or applies rules automatically.')) ?></p>
+        <p><?= $block->escapeHtml(__('Status: %1', $run['status'])) ?></p>
+        <?php if ($runId): ?>
+            <p><?= $block->escapeHtml(__('Run #%1 · %2 to %3 UTC', $runId,
+                gmdate('Y-m-d H:i', (int) $run['started_at']), gmdate('Y-m-d H:i', (int) $run['ends_at']))) ?></p>
+        <?php endif; ?>
+    </div>
+    <?php if ($block->recentRuns()): ?>
+        <nav aria-label="<?= $block->escapeHtmlAttr(__('Learning runs')) ?>">
+            <?php foreach ($block->recentRuns() as $recent): ?>
+                <a href="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/learning/index', ['run_id' => $recent['run_id']])) ?>" <?= (int) $recent['run_id'] === $runId ? 'aria-current="page"' : '' ?>><?= $block->escapeHtml('#' . $recent['run_id'] . ' ' . $recent['status']) ?></a>
+            <?php endforeach; ?>
+        </nav>
+    <?php endif; ?>
+    <?php if ($manage && ($latest['status'] ?? '') !== 'active'): ?>
+        <form method="post" action="<?= $block->escapeUrl($saveUrl) ?>" data-mage-init='{"MSS_SecurityApiFirewall/js/confirm-learning":{"title":"Start learning","content":"Start a new observation window?"}}'>
+            <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->formKey()) ?>">
+            <input type="hidden" name="learning_action" value="start">
+            <label><?= $block->escapeHtml(__('Duration in days (1–30)')) ?> <input name="days" type="number" min="1" max="30" value="7" required></label>
+            <button type="submit" class="action-default primary"><?= $block->escapeHtml(__('Start learning')) ?></button>
+        </form>
+    <?php endif; ?>
+    <?php if ($manage && $runId && $run['status'] === 'active' && (int) $latest['run_id'] === $runId): ?>
+        <form method="post" action="<?= $block->escapeUrl($saveUrl) ?>" data-mage-init='{"MSS_SecurityApiFirewall/js/confirm-learning":{"title":"End learning","content":"Stop collection and remain in observe mode?"}}'>
+            <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->formKey()) ?>">
+            <input type="hidden" name="learning_action" value="finish">
+            <button type="submit" class="action-default"><?= $block->escapeHtml(__('End learning')) ?></button>
+        </form>
+    <?php endif; ?>
+    <?php if ($runId): ?>
+        <h3><?= $block->escapeHtml(__('Sample quality')) ?></h3>
+        <p><?= $block->escapeHtml(__('Native success: %1 · Native failure: %2 · Simulated veto: %3',
+            $summary['native_success'], $summary['native_failure'], $summary['would_block'])) ?></p>
+        <p><?= $block->escapeHtml(__('First: %1 · Last: %2 UTC',
+            $summary['first_seen_at'] ? gmdate('Y-m-d H:i', $summary['first_seen_at']) : __('None'),
+            $summary['last_seen_at'] ? gmdate('Y-m-d H:i', $summary['last_seen_at']) : __('None'))) ?></p>
+        <p><?= $block->escapeHtml(__('No observation does not prove a route is unused. Check cache, batch jobs, checkout and monthly ERP traffic. Rate suggestions require 20 successful uses in at least two observed hours and allow 150%% of the busiest hour plus one request.')) ?></p>
+        <h3><?= $block->escapeHtml(__('Recommendations')) ?></h3>
+        <table class="data-grid"><thead><tr>
+            <th><?= $block->escapeHtml(__('Route / field')) ?></th><th><?= $block->escapeHtml(__('Method')) ?></th>
+            <th><?= $block->escapeHtml(__('Finding')) ?></th><th><?= $block->escapeHtml(__('Sample')) ?></th>
+            <th><?= $block->escapeHtml(__('Current → proposed')) ?></th><th><?= $block->escapeHtml(__('Action')) ?></th>
+        </tr></thead><tbody>
+        <?php foreach (array_slice($suggestions, ($page - 1) * 20, 20) as $item): ?>
+            <?php $application = $applications[$item['id']] ?? null; ?>
+            <tr><td><?= $block->escapeHtml($item['protocol'] . ': ' . $item['route_template']) ?></td>
+                <td><?= $block->escapeHtml($item['http_method']) ?></td>
+                <td><?= $block->escapeHtml($item['kind']) ?></td>
+                <td><?= $block->escapeHtml(__('Success %1 / failure %2 / guest %3 / hours %4',
+                    $item['successful_use'], $item['native_failure'], $item['guest_success'], $item['observed_hours'] ?? 0)) ?></td>
+                <td><?= $block->escapeHtml($item['current'] ? $item['current']['max_requests'] . '/' . $item['current']['window_seconds'] . 's' : (string) __('No local rate')) ?> →
+                    <?= $block->escapeHtml($item['proposed'] ? $item['proposed']['max_requests'] . '/' . $item['proposed']['window_seconds'] . 's' : (string) __('Review only')) ?></td>
+                <td>
+                    <?php if ($application): ?>
+                        <?= $block->escapeHtml($application['status']) ?>
+                        <?php if ($manage && $application['status'] === 'applied'): ?>
+                            <form method="post" action="<?= $block->escapeUrl($saveUrl) ?>" data-mage-init='{"MSS_SecurityApiFirewall/js/confirm-learning":{"title":"Revert suggestion","content":"Restore the previous rule if it has not changed?"}}'>
+                                <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->formKey()) ?>">
+                                <input type="hidden" name="learning_action" value="revert">
+                                <input type="hidden" name="application_id" value="<?= $block->escapeHtmlAttr((string) $application['application_id']) ?>">
+                                <button type="submit" class="action-default"><?= $block->escapeHtml(__('Revert')) ?></button>
+                            </form>
+                        <?php endif; ?>
+                    <?php elseif ($manage && $item['actionable'] && in_array($run['status'], ['ended', 'expired'], true)): ?>
+                        <form method="post" action="<?= $block->escapeUrl($saveUrl) ?>" data-mage-init='{"MSS_SecurityApiFirewall/js/confirm-learning":{"title":"Apply suggestion","content":"Apply this rate rule? The prior rule will be saved."}}'>
+                            <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->formKey()) ?>">
+                            <input type="hidden" name="learning_action" value="apply">
+                            <input type="hidden" name="run_id" value="<?= $block->escapeHtmlAttr((string) $runId) ?>">
+                            <input type="hidden" name="suggestion_id" value="<?= $block->escapeHtmlAttr($item['id']) ?>">
+                            <input type="hidden" name="current_hash" value="<?= $block->escapeHtmlAttr($block->currentHash($item['current'])) ?>">
+                            <button type="submit" class="action-default"><?= $block->escapeHtml(__('Apply rate')) ?></button>
+                        </form>
+                    <?php else: ?><?= $block->escapeHtml(__('Review only')) ?><?php endif; ?>
+                </td></tr>
+        <?php endforeach; ?>
+        </tbody></table>
+        <nav aria-label="<?= $block->escapeHtmlAttr(__('Recommendation pages')) ?>">
+            <?php for ($p = 1; $p <= min(100, (int) ceil(count($suggestions) / 20)); ++$p): ?>
+                <a href="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/learning/index', ['run_id' => $runId, 'p' => $p])) ?>" <?= $p === $page ? 'aria-current="page"' : '' ?>><?= $block->escapeHtml((string) $p) ?></a>
+            <?php endfor; ?>
+        </nav>
+        <h3><?= $block->escapeHtml(__('Hourly baseline, page %1', $page)) ?></h3>
+        <table class="data-grid"><thead><tr><th><?= $block->escapeHtml(__('UTC hour')) ?></th><th><?= $block->escapeHtml(__('Protocol / route')) ?></th><th><?= $block->escapeHtml(__('Method / actor')) ?></th><th><?= $block->escapeHtml(__('Outcome')) ?></th><th><?= $block->escapeHtml(__('Count')) ?></th></tr></thead><tbody>
+        <?php foreach ($block->sampleRows($runId) as $row): ?>
+            <tr><td><?= $block->escapeHtml(gmdate('Y-m-d H:i', (int) $row['hour_start'])) ?></td>
+                <td><?= $block->escapeHtml($row['protocol'] . ' ' . $row['route_template']) ?></td>
+                <td><?= $block->escapeHtml($row['http_method'] . ' / ' . $row['actor_type']) ?></td>
+                <td><?= $block->escapeHtml($row['outcome']) ?></td><td><?= $block->escapeHtml((string) $row['request_count']) ?></td></tr>
+        <?php endforeach; ?>
+        </tbody></table>
+        <a href="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/learning/index', ['run_id' => $runId, 'p' => $page + 1])) ?>"><?= $block->escapeHtml(__('Next baseline page')) ?></a>
+    <?php endif; ?>
+</section>

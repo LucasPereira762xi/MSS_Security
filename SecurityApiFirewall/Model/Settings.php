@@ -19,6 +19,7 @@ class Settings
     public const HISTORY_RETENTION_DAYS_PATH = 'mss_api_firewall/history/retention_days';
     public const HISTORY_LIMIT_PATH = 'mss_api_firewall/history/detail_limit_per_hour';
     public const GRAPHQL_PATH = 'mss_api_firewall/graphql/';
+    public const LEARNING_ENABLED_PATH = 'mss_api_firewall/learning/enabled';
 
     public function __construct(private ScopeConfigInterface $config, private WriterInterface $writer,
         private TypeListInterface $cacheTypes)
@@ -58,7 +59,24 @@ class Settings
 
     public function isObserve(): bool
     {
-        return $this->config->isSetFlag(self::OBSERVE_PATH);
+        return $this->config->isSetFlag(self::OBSERVE_PATH) || $this->isLearningEnabled();
+    }
+
+    public function isLearningEnabled(): bool
+    {
+        return $this->config->isSetFlag(self::LEARNING_ENABLED_PATH);
+    }
+
+    public function setLearningEnabled(bool $enabled): void
+    {
+        $this->writer->save(self::LEARNING_ENABLED_PATH, $enabled ? '1' : '0');
+        $this->cacheTypes->cleanType('config');
+    }
+
+    public function setObserve(bool $enabled): void
+    {
+        $this->writer->save(self::OBSERVE_PATH, $enabled ? '1' : '0');
+        $this->cacheTypes->cleanType('config');
     }
 
     public function isMonitoringEnabled(): bool

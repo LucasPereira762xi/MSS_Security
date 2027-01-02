@@ -1,0 +1,24 @@
+Fase 11 — implementação local em 02/01/2027, branch feat/api-firewall-learning-phase-11
+
+Autorização: usuário escreveu "Pode ir pra 11" após a Fase 10. Fase 10 preservada no commit local 07ab985. Nenhuma fase posterior, push, merge, deploy ou ativação de enforcement foi executada.
+
+Arquitetura verificada:
+- learning/enabled começa em 0. Session::start habilita simulação por 1–30 dias; Session::finish e cron FinishLearning encerram coleta específica e deixam observe ativo.
+- Tabelas declarativas: learning_run, learning_hour e learning_application. Baseline tem agregação horária, protocolo, template/campo raiz, método, ator, resultado e ID de integração somente após identidade nativa válida. Não grava token, query, URL concreta, body ou IP.
+- REST registra uma vez após resultado nativo, inclusive falha nativa anterior à captura de política. GraphQL deduplica campos raiz e não troca a resposta nativa no aprendizado.
+- Recomendação `not_observed` é não acionável. Guest exige revisão. Limite horário só com >=20 sucessos em >=2 horas observadas; margem = ceil(1,5*pico)+1. Aplicação é seletiva e posterior à sessão; reversão salva a taxa anterior e recusa sobrescrever taxa alterada depois.
+
+TDD observado: testes de Settings, Session, Recorder, Report, Recommendations, Metrics REST, Adapter GraphQL e Applier foram criados antes da respectiva implementação e falharam no estado inicial; passaram após implementar. O teste REST de falha nativa antes do trace e o teste de preservação dos demais controles GraphQL também passaram.
+
+Verificação final:
+- Filho Unit: 130 testes, 317 assertions, OK.
+- Filho Integration: 30 testes, 255 assertions, OK. Tabelas de fase usadas por esses testes são TEMPORARY e removidas ao final.
+- Pai Unit: 63 testes, 177 assertions, OK.
+- Pai Integration: 2 testes, 17 assertions, 1 skipped preexistente.
+- setup:di:compile: "Generated code and dependency injection configuration successfully."
+- setup:upgrade --dry-run=1 --no-interaction --keep-generated: exit 0; flush de caches e simulação de upgrade, sem aplicar schema.
+- setup:db:status: exit 2, "Declarative Schema is not up to date". O upgrade real continua pendente, junto com diferenças de outras fases/módulos já documentadas.
+- 18 XMLs do módulo bem formados no PHP do contêiner; PHP lint dos novos modelos, controllers, cron e template; node --check do confirm-learning.js; git diff --check: OK.
+- ScopeConfigInterface via Magento bootstrap: Settings::isLearningEnabled() = false. REST master switch configurado = 0; GraphQL enabled sem valor salvo. `config:show mss_api_firewall/learning/enabled` não reconhece o path porque é interno à sessão e não consta no system.xml.
+
+Limites: não foi executado setup:upgrade real nem criada sessão de aprendizado no banco persistente. Não houve navegação Admin autenticada, screenshot, tráfego HTTP com learning ligado, compra/checkout, identidade real de integração/cliente, async/bulk, cache/CDN ou ciclo ERP mensal. A UI e os controllers passaram em DI/lint, mas ACL, form key e confirmação precisam de prova na sessão Admin instalada. Fase 11 permanece em validação local, sem homologação ou release.

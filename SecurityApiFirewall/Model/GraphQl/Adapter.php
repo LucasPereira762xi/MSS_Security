@@ -12,6 +12,8 @@ use Magento\GraphQl\Controller\HttpRequestProcessor;
 use Magento\GraphQl\Model\Query\ContextFactoryInterface;
 use MSS\SecurityApiFirewall\Model\BlockEventPublisher;
 use MSS\SecurityApiFirewall\Model\History\Recorder as HistoryRecorder;
+use MSS\SecurityApiFirewall\Model\Learning\Recorder as LearningRecorder;
+use MSS\SecurityApiFirewall\Model\Learning\Session;
 use MSS\SecurityApiFirewall\Model\Metrics\Recorder as MetricsRecorder;
 use MSS\SecurityApiFirewall\Model\Policy\Decision;
 use MSS\SecurityApiFirewall\Model\Policy\RequestContext;
@@ -25,18 +27,26 @@ class Adapter
         private Guard $guard, private ContextFactoryInterface $contextFactory,
         private HttpRequestProcessor $requestProcessor, private HttpResponse $response,
         private BlockEventPublisher $events, private HistoryRecorder $history,
-        private MetricsRecorder $metrics, private Clock $clock, private LoggerInterface $logger)
+        private MetricsRecorder $metrics, private Clock $clock, private LoggerInterface $logger,
+        private ?Session $learningSession = null, private ?LearningRecorder $learningRecorder = null)
     {
     }
 
     public function aroundDispatch(Controller $subject, callable $proceed, RequestInterface $request)
     {
-        if (!$request instanceof HttpRequest || !$this->settings->isGraphQlEnabled()) {
+        try {
+            $learningMode = $this->learningSession?->mode();
+        } catch (\Throwable $ignored) {
+            $learningMode = null;
+        }
+        if (!$request instanceof HttpRequest || (!$this->settings->isGraphQlEnabled() && $learningMode === null)) {
             return $proceed($request);
         }
+        $simulate = $learningMode !== null;
         $start = hrtime(true);
         $context = new RequestContext('graphql', '/graphql/_unknown', (string) $request->getMethod());
         $resultType = 'native_failure';
+        $inspection = null;
         try {
             try {
                 $this->requestProcessor->validateRequest($request);
@@ -63,8 +73,14 @@ class Adapter
             try {
                 $query = $this->reader->read($request, $this->settings->graphQlMaxBytes());
             } catch (\LengthException $exception) {
+                if ($simulate) {
+                    return $this->native($proceed, $request, $resultType, true);
+                }
                 return $this->deny($context, new Decision(false, 'graphql_query_too_large', 403), $resultType);
             } catch (\InvalidArgumentException $exception) {
+                if ($simulate) {
+                    return $this->native($proceed, $request, $resultType, true);
+                }
                 return $this->deny($context, new Decision(false, 'graphql_batch_unsupported', 403), $resultType);
             }
             if ($query === null) {
@@ -73,17 +89,23 @@ class Adapter
             try {
                 $inspection = $this->inspector->inspect($query);
             } catch (\InvalidArgumentException $exception) {
+                if ($simulate) {
+                    return $this->native($proceed, $request, $resultType, true);
+                }
                 return $this->deny($context, new Decision(false, 'graphql_invalid_operation', 403), $resultType);
             } catch (\Throwable $nativeSyntaxError) {
                 return $this->native($proceed, $request, $resultType);
             }
             try {
-                [$decision, $context] = $this->guard->evaluate($inspection, $context);
+                [$decision, $context] = $this->guard->evaluate($inspection, $context, $simulate);
             } catch (\Throwable $exception) {
                 $this->warn($exception);
                 return $this->native($proceed, $request, $resultType);
             }
             if (!$decision->isAllowed()) {
+                if ($simulate) {
+                    return $this->native($proceed, $request, $resultType, true);
+                }
                 return $this->deny($context, $decision, $resultType);
             }
             return $this->native($proceed, $request, $resultType);
@@ -99,15 +121,37 @@ class Adapter
             } catch (\Throwable $ignored) {
                 // Metrics cannot change a GraphQL response.
             }
+            try {
+                $runId = $learningMode === 'learning' ? $this->learningSession?->activeId() : null;
+                if ($runId !== null && is_array($inspection) && $this->learningRecorder !== null) {
+                    $outcome = $resultType === 'native_failure' ? 'native_failure'
+                        : ($resultType === 'would_block' ? 'would_block' : 'native_success');
+                    foreach (array_unique($inspection['fields'] ?? []) as $field) {
+                        if (!PolicyRepository::validField($field)) {
+                            continue;
+                        }
+                        $this->learningRecorder->record($runId,
+                            new RequestContext('graphql', '/graphql/' . $field, $context->method(), false,
+                                $context->isGuestActor(), $context->peerIp(), $context->forwardedFor(),
+                                $context->actorType(), $context->actorId()), $outcome, $this->clock->now());
+                    }
+                }
+            } catch (\Throwable $ignored) {
+                // Learning storage never changes a GraphQL response.
+            }
         }
     }
 
-    private function native(callable $proceed, RequestInterface $request, string &$resultType)
+    private function native(callable $proceed, RequestInterface $request, string &$resultType,
+        bool $wouldBlock = false)
     {
         $resultType = 'native_failure';
         $response = $proceed($request);
         $resultType = $response->getHttpResponseCode() >= 400 || $this->hasErrors((string) $response->getBody())
             ? 'native_failure' : 'allowed';
+        if ($wouldBlock && $resultType === 'allowed') {
+            $resultType = 'would_block';
+        }
         return $response;
     }
 

@@ -9,5 +9,8 @@
         <resource id="MSS_SecurityApiFirewall::graphql_view" title="View GraphQL Firewall" sortOrder="70">
             <resource id="MSS_SecurityApiFirewall::graphql_manage" title="Manage GraphQL Firewall" sortOrder="10"/>
         </resource>
+        <resource id="MSS_SecurityApiFirewall::learning_view" title="View API Learning" sortOrder="80">
+            <resource id="MSS_SecurityApiFirewall::learning_manage" title="Manage API Learning" sortOrder="10"/>
+        </resource>
     </resource></resource></resources></acl>
 </config>

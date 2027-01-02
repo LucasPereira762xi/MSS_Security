@@ -15,4 +15,10 @@
             <argument name="rateRules" xsi:type="object">MSS\SecurityApiFirewall\Model\RateLimit\RuleRepository</argument>
         </arguments>
     </type>
+    <type name="MSS\SecurityApiFirewall\Plugin\Rest\Metrics">
+        <arguments>
+            <argument name="learningSession" xsi:type="object">MSS\SecurityApiFirewall\Model\Learning\Session</argument>
+            <argument name="learningRecorder" xsi:type="object">MSS\SecurityApiFirewall\Model\Learning\Recorder</argument>
+        </arguments>
+    </type>
 </config>

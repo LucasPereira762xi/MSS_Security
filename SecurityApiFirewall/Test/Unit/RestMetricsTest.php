@@ -11,6 +11,8 @@ use Magento\Webapi\Controller\Rest;
 use Magento\Webapi\Controller\Rest\Router;
 use Magento\Webapi\Controller\Rest\Router\Route;
 use MSS\SecurityApiFirewall\Model\Metrics\Recorder;
+use MSS\SecurityApiFirewall\Model\Learning\Recorder as LearningRecorder;
+use MSS\SecurityApiFirewall\Model\Learning\Session;
 use MSS\SecurityApiFirewall\Model\Metrics\Trace;
 use MSS\SecurityApiFirewall\Model\Policy\Decision;
 use MSS\SecurityApiFirewall\Model\Policy\RequestContext;
@@ -36,6 +38,60 @@ class RestMetricsTest extends TestCase
             $trace->capture($context, new Decision(true, 'no_mss_veto', 0), false);
             return $response;
         }, $this->createMock(RequestInterface::class));
+    }
+
+    public function testLearningRecordsSimulatedDenialOnlyOnceAfterNativeSuccess(): void
+    {
+        $settings = $this->createMock(Settings::class);
+        $settings->method('isMonitoringEnabled')->willReturn(true);
+        $trace = new Trace();
+        $learning = $this->createMock(LearningRecorder::class);
+        $learning->expects(self::once())->method('record')->with(5,
+            self::callback(static fn (RequestContext $context): bool => $context->template() === '/V1/test'),
+            'would_block', 7200);
+        $session = $this->createMock(Session::class);
+        $session->method('activeId')->willReturn(5);
+        $response = $this->createMock(Response::class);
+        $response->method('getHttpResponseCode')->willReturn(200);
+        $request = $this->createMock(Request::class);
+        $request->method('getMethod')->willReturn('GET');
+        $clock = $this->createMock(Clock::class);
+        $clock->method('now')->willReturn(7200);
+        $plugin = new Metrics($settings, $trace, $this->createMock(Recorder::class),
+            $this->createMock(Router::class), $request, $this->createMock(UserContextInterface::class),
+            $clock, $session, $learning);
+        $plugin->aroundDispatch($this->createMock(Rest::class), static function () use ($trace, $response) {
+            $trace->capture(new RequestContext('rest', '/V1/test', 'GET'),
+                new Decision(false, 'endpoint_disabled', 403), true);
+            return $response;
+        }, $this->createMock(RequestInterface::class));
+    }
+
+    public function testLearningRecordsNativeFailureBeforePolicyTraceWithoutIntegrationIdentity(): void
+    {
+        $settings = $this->createMock(Settings::class);
+        $settings->method('isMonitoringEnabled')->willReturn(true);
+        $session = $this->createMock(Session::class);
+        $session->method('activeId')->willReturn(5);
+        $learning = $this->createMock(LearningRecorder::class);
+        $learning->expects(self::once())->method('record')->with(5,
+            self::callback(static fn (RequestContext $context): bool =>
+                $context->template() === '/V1/test/:id' && $context->actorId() === null),
+            'native_failure', 7200);
+        $router = $this->createMock(Router::class);
+        $router->method('match')->willReturn(new Route('/V1/test/:id'));
+        $request = $this->createMock(Request::class);
+        $request->method('getMethod')->willReturn('GET');
+        $actor = $this->createMock(UserContextInterface::class);
+        $actor->method('getUserType')->willReturn(UserContextInterface::USER_TYPE_INTEGRATION);
+        $clock = $this->createMock(Clock::class);
+        $clock->method('now')->willReturn(7200);
+        $plugin = new Metrics($settings, new Trace(), $this->createMock(Recorder::class),
+            $router, $request, $actor, $clock, $session, $learning);
+        $response = $this->createMock(Response::class);
+        $response->method('getHttpResponseCode')->willReturn(401);
+        $plugin->aroundDispatch($this->createMock(Rest::class), static fn () => $response,
+            $this->createMock(RequestInterface::class));
     }
 
     public function testNativeFailureAndMssDenialAreDistinct(): void

@@ -1,5 +1,13 @@
 # MSS Security API Firewall — progresso
 
+## Fase 11 — modo de aprendizado (02/01/2027)
+
+- Autorização explícita do usuário: “Pode ir pra 11”. A Fase 10 foi preservada no commit local `07ab985` e a implementação nova está na branch `feat/api-firewall-learning-phase-11`. Nenhuma fase posterior foi iniciada.
+- Implementação local: sessão opt-in de 1–30 dias (padrão 7), status e encerramento manual/por cron; simulação de regras MSS sem veto REST/GraphQL; baseline horária própria por template/método ou campo raiz, ator e resultado nativo; relatório com amostra, `not_observed`, revisão guest e sugestão de taxa com margem. A coleta específica cessa no vencimento e o modo observe permanece ativo.
+- Aplicação granular: somente sugestão de limite por hora após encerrar a sessão, POST/form key/ACL de gestão/confirmação, comparação com política atual e gravação do valor anterior; reversão recusa substituir uma taxa alterada depois. A política GraphQL preserva outros controles do campo. Nenhuma allowlist ou regra é aplicada por cron, e os switches mestres não são ligados.
+- TDD: testes de sessão, baseline, relatório, recomendação, REST e GraphQL falharam antes das implementações e passaram depois. O teste do aplicador falhou por classe ausente e passou após implementação. Teste adicional cobre preservação de controles GraphQL na aplicação e reversão. Testes finais e comandos estão em `docs/superpowers/evidence/mss-api-firewall-phase-11.txt`.
+- Gate ainda aberto: `setup:upgrade --dry-run=1` e compilação DI passaram; `setup:upgrade` normal, coleta HTTP real por uma janela, Admin autenticado, identidade de integração/cliente, checkout, cache/CDN e ERP mensal não foram homologados. A configuração local de aprendizado permaneceu desligada; não houve aplicação de regra no banco persistente. A fase está em validação local, sem aprovação de release ou deploy.
+
 ## Fase 10 — proteção GraphQL (02/01/2027)
 
 - Estado encontrado: checkout `main` com implementação local e testes GraphQL não commitados, mas progresso ainda encerrado na Fase 9. O trabalho foi preservado em `feat/api-firewall-graphql-phase-10`. Esta execução continuou apenas a Fase 10; nenhuma mudança da Fase 11 foi iniciada.

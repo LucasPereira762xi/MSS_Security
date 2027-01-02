@@ -100,6 +100,16 @@ O inspetor aceita GET e POST. Alias e fragmentos são expandidos; ciclos, múlti
 
 **Estado de validação:** o Docker local respondeu 403 para veto de transporte e de `Query.products` em POST e GET com alias/fragmento; com regra removida, `{ __typename }` voltou a 200. Limite global de 1 chamada/61 segundos retornou 200 seguido de 429 com `Retry-After`. As regras e configurações temporárias foram removidas. Compilação DI e testes unitários/de integração passaram; consulte `../docs/superpowers/evidence/mss-api-firewall-phase-10.txt`. Permanecem pendentes `setup:upgrade` normal, navegação Admin autenticada, matriz HTTP com cliente/integração reais e cache/batching da instalação. Não ative controles GraphQL em loja real antes dessa homologação.
 
+## Modo de aprendizado (Fase 11, implementação em validação)
+
+Na tela **API Firewall / Learning**, um administrador com `learning_manage` inicia uma janela de 1 a 30 dias (padrão proposto: 7) ou a encerra. O início é opt-in; `mss_api_firewall/learning/enabled` começa em `0` e é controlado pela sessão, não pelo formulário genérico de configuração. Durante a janela, REST e GraphQL simulam as regras MSS e preservam a resposta nativa. O cron encerra janelas vencidas a cada minuto, para a coleta específica e deixa `monitoring/observe=1`. Nenhum caminho da Fase 11 liga os switches mestres REST ou GraphQL.
+
+`mss_api_firewall_learning_run` guarda a janela e IDs dos administradores que iniciaram/encerraram. `mss_api_firewall_learning_hour` agrega por hora, protocolo, template REST ou campo raiz GraphQL, método, tipo de ator, resultado nativo e ID de integração somente quando autenticada. Ela não armazena token, URL concreta, IP, query, argumentos ou corpo. Falhas nativas e vetos apenas simulados são distintos. Rotas desconhecidas compartilham uma dimensão limitada. A baseline permanece separada das métricas da Fase 8 e disponível após o encerramento.
+
+O relatório compara uso bem-sucedido e falhas nativas. `not_observed` significa falta de evidência, não ausência definitiva de uso. Tráfego guest gera revisão manual. Uma sugestão de limite por hora exige pelo menos 20 usos bem-sucedidos distribuídos por duas horas observadas; o máximo proposto é `ceil(1,5 × pico horário) + 1`, com janela de 3600 segundos. Para GraphQL, o total de GET e POST durante toda a janela é usado como teto conservador do pico horário. Limites globais existentes ainda podem ser mais restritivos. Considere cache/CDN, checkout, lotes, ERP mensal e sazonalidade antes de aplicar qualquer sugestão. Não são geradas allowlists automáticas.
+
+Aplicar uma sugestão exige sessão encerrada, ACL de gestão, POST, form key, confirmação, ID da sugestão, comparação com a política atual e registro da regra anterior em `mss_api_firewall_learning_application`. Apenas o limite local selecionado muda; a reversão recusa sobrescrever um limite alterado posteriormente. A aplicação publica `api.learning.suggestion_applied` e a reversão `api.learning.suggestion_reverted`, sem dados de request. A tela mostra amostras horárias e sugestões paginadas, mas a navegação Admin autenticada ainda não foi homologada. A configuração, o schema e a DI passaram por dry-run/compilação; a migração real e um ciclo com tráfego HTTP de aprendizado permanecem pendentes.
+
 ## Verificação
 
 ```bash
