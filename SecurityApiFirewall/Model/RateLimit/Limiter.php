@@ -25,6 +25,13 @@ class Limiter
     {
         $rules = $this->rules->snapshot();
         $keys = ['global', $context->template() . '|*', $context->template() . '|' . $context->method()];
+        return $this->evaluateRules($context, $rules, $keys, $observe);
+    }
+
+    /** Evaluate a supplied set of rule keys once each; GraphQL uses normalized root-field keys. */
+    public function evaluateRules(RequestContext $context, array $rules, array $keys, bool $observe = false): ?Decision
+    {
+        $keys = array_values(array_unique($keys));
         if (!array_intersect($keys, array_keys($rules))) {
             return null;
         }

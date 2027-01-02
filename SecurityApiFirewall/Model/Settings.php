@@ -18,6 +18,7 @@ class Settings
     public const RETENTION_DAYS_PATH = 'mss_api_firewall/monitoring/retention_days';
     public const HISTORY_RETENTION_DAYS_PATH = 'mss_api_firewall/history/retention_days';
     public const HISTORY_LIMIT_PATH = 'mss_api_firewall/history/detail_limit_per_hour';
+    public const GRAPHQL_PATH = 'mss_api_firewall/graphql/';
 
     public function __construct(private ScopeConfigInterface $config, private WriterInterface $writer,
         private TypeListInterface $cacheTypes)
@@ -27,6 +28,26 @@ class Settings
     public function isEnabled(): bool
     {
         return $this->config->isSetFlag(self::ENABLED_PATH);
+    }
+
+    public function isGraphQlEnabled(): bool { return $this->config->isSetFlag(self::GRAPHQL_PATH . 'enabled'); }
+    public function isGraphQlTransportDenied(): bool { return $this->config->isSetFlag(self::GRAPHQL_PATH . 'deny_transport'); }
+    public function isGraphQlGuestDenied(): bool { return $this->config->isSetFlag(self::GRAPHQL_PATH . 'deny_guest'); }
+    public function isGraphQlIntrospectionDenied(): bool { return $this->config->isSetFlag(self::GRAPHQL_PATH . 'deny_introspection'); }
+    public function graphQlMaxBytes(): int { return $this->graphQlLimit('max_bytes', 1048576); }
+    public function graphQlMaxDepth(): int { return $this->graphQlLimit('max_depth', 1000); }
+    public function graphQlMaxNodes(): int { return $this->graphQlLimit('max_nodes', 10000); }
+    public function graphQlGlobalRate(): array
+    {
+        $max = $this->graphQlLimit('max_requests', 100000);
+        $window = $this->graphQlLimit('window_seconds', 86400);
+        return $max > 0 && $window > 0 ? ['max_requests' => $max, 'window_seconds' => $window] : [];
+    }
+
+    private function graphQlLimit(string $name, int $ceiling): int
+    {
+        $value = filter_var($this->config->getValue(self::GRAPHQL_PATH . $name), FILTER_VALIDATE_INT);
+        return $value !== false && $value >= 1 && $value <= $ceiling ? $value : 0;
     }
 
     public function setEnabled(bool $enabled): void

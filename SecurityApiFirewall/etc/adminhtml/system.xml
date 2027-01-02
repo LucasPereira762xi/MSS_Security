@@ -45,5 +45,36 @@
                 <validate>required-entry validate-digits</validate>
             </field>
         </group>
+        <group id="graphql" translate="label" sortOrder="50" showInDefault="1" showInWebsite="0" showInStore="0">
+            <label>GraphQL firewall</label>
+            <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Enable GraphQL enforcement and metrics</label><comment>Off by default. Rules below do not affect REST.</comment>
+                <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+            </field>
+            <field id="deny_transport" translate="label" type="select" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Deny all GraphQL operations</label><source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+            </field>
+            <field id="deny_guest" translate="label" type="select" sortOrder="30" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Deny guest GraphQL operations</label><source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+            </field>
+            <field id="deny_introspection" translate="label" type="select" sortOrder="40" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Deny introspection roots</label><source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+            </field>
+            <field id="max_bytes" translate="label comment" type="text" sortOrder="50" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Maximum query bytes</label><comment>0 disables. Maximum 1048576. Checked before parsing JSON.</comment><validate>required-entry validate-digits</validate>
+            </field>
+            <field id="max_depth" translate="label comment" type="text" sortOrder="60" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Maximum field depth</label><comment>0 disables. Maximum 1000.</comment><validate>required-entry validate-digits</validate>
+            </field>
+            <field id="max_nodes" translate="label comment" type="text" sortOrder="70" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Maximum expanded field count</label><comment>0 disables the configured cap; a hard traversal budget of 10000 still protects the inspector.</comment><validate>required-entry validate-digits</validate>
+            </field>
+            <field id="max_requests" translate="label comment" type="text" sortOrder="80" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Global requests per window</label><comment>0 disables. Set together with window seconds.</comment><validate>required-entry validate-digits</validate>
+            </field>
+            <field id="window_seconds" translate="label comment" type="text" sortOrder="90" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Global window seconds</label><comment>0 disables. Maximum 86400.</comment><validate>required-entry validate-digits</validate>
+            </field>
+        </group>
     </section></system>
 </config>

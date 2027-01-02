@@ -1,7 +1,8 @@
 <div class="admin__fieldset" data-bind="if: metrics()">
-    <p data-bind="text: $t('Hourly REST aggregates in UTC. Cache and CDN hits are excluded.')"></p>
+    <p data-bind="text: $t('Hourly REST and GraphQL aggregates in UTC. Cache and CDN hits are excluded.')"></p>
     <p><span data-bind="text: $t('Collection')"></span>: <strong data-bind="text: metrics().monitoring ? $t('On') : $t('Off')"></strong>;
-        <span data-bind="text: $t('Observe')"></span>: <strong data-bind="text: metrics().observe ? $t('On') : $t('Off')"></strong></p>
+        <span data-bind="text: $t('Observe')"></span>: <strong data-bind="text: metrics().observe ? $t('On') : $t('Off')"></strong>;
+        <span data-bind="text: $t('GraphQL collection')"></span>: <strong data-bind="text: metrics().graphql_enabled ? $t('On') : $t('Off')"></strong></p>
     <!-- ko if: metrics().error -->
     <div class="message message-error" data-bind="text: metrics().error"></div>
     <!-- /ko -->

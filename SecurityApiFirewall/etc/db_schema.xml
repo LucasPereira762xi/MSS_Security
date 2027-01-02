@@ -94,6 +94,7 @@
         <column xsi:type="varchar" name="metric_key" length="64" nullable="false" comment="Aggregate Key"/>
         <column xsi:type="int" name="hour_start" unsigned="true" nullable="false" comment="Hour Start Unix UTC"/>
         <column xsi:type="varchar" name="route_template" length="1024" nullable="false" comment="REST Route Template"/>
+        <column xsi:type="varchar" name="protocol" length="16" nullable="false" default="rest" comment="API Protocol"/>
         <column xsi:type="varchar" name="http_method" length="16" nullable="false" comment="HTTP Method"/>
         <column xsi:type="varchar" name="actor_type" length="16" nullable="false" comment="Actor Type"/>
         <column xsi:type="varchar" name="result_type" length="20" nullable="false" comment="Result Type"/>
@@ -131,5 +132,20 @@
         <column xsi:type="int" name="recorded_count" unsigned="true" nullable="false" comment="Detailed Records"/>
         <column xsi:type="bigint" name="dropped_count" unsigned="true" nullable="false" comment="Dropped Details"/>
         <constraint xsi:type="primary" referenceId="PRIMARY"><column name="hour_start"/></constraint>
+    </table>
+    <table name="mss_api_firewall_graphql_policy" resource="default" engine="innodb" comment="MSS GraphQL Root Field Policy">
+        <column xsi:type="varchar" name="field_key" length="64" nullable="false" comment="Hashed Root Field Key"/>
+        <column xsi:type="varchar" name="field_name" length="255" nullable="false" comment="Query Or Mutation Root Field"/>
+        <column xsi:type="smallint" name="is_enabled" unsigned="true" nullable="false" default="1" comment="Allow Root Field"/>
+        <column xsi:type="smallint" name="deny_guest" unsigned="true" nullable="false" default="0" comment="Deny Guest"/>
+        <column xsi:type="text" name="network_list" nullable="false" comment="IP Allowlist JSON"/>
+        <column xsi:type="varchar" name="integration_mode" length="16" nullable="false" default="any" comment="Any Or Allowlist"/>
+        <column xsi:type="text" name="integration_ids" nullable="false" comment="Integration IDs JSON"/>
+        <column xsi:type="smallint" name="integration_only" unsigned="true" nullable="false" default="0" comment="Require Integration Actor"/>
+        <column xsi:type="int" name="max_requests" unsigned="true" nullable="false" default="0" comment="Fixed Window Maximum"/>
+        <column xsi:type="int" name="window_seconds" unsigned="true" nullable="false" default="0" comment="Fixed Window Seconds"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" on_update="false" comment="Last Changed UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="field_key"/></constraint>
+        <constraint xsi:type="unique" referenceId="MSS_API_GRAPHQL_FIELD"><column name="field_name"/></constraint>
     </table>
 </schema>

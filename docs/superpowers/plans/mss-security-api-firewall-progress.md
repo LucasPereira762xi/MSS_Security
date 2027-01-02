@@ -1,5 +1,13 @@
 # MSS Security API Firewall — progresso
 
+## Fase 10 — proteção GraphQL (02/01/2027)
+
+- Estado encontrado: checkout `main` com implementação local e testes GraphQL não commitados, mas progresso ainda encerrado na Fase 9. O trabalho foi preservado em `feat/api-firewall-graphql-phase-10`. Esta execução continuou apenas a Fase 10; nenhuma mudança da Fase 11 foi iniciada.
+- Arquitetura presente: plugin de `GraphQl::dispatch()` na área GraphQL, leitura GET/POST, inspeção AST antes dos resolvers, políticas por campo raiz, controles globais opt-in, identidade do contexto nativo, reutilização de IP/integração/rate limit e métricas/histórico com protocolo `graphql`. O catálogo da configuração mesclada retornou 87 campos raiz no Docker local. O switch GraphQL e o switch REST permaneceram desligados após os testes.
+- Correções TDD desta execução: regra global guest passou a cobrir também operações sem campo catalogado (`__typename`); `{}` passou a manter o erro nativo de query ausente, enquanto `[]` continua bloqueado como lote não suportado. Ambos os testes falharam pelo comportamento anterior e passaram após a mudança.
+- Verificação HTTP local: `{ __typename }` sem controles retornou 200; veto temporário do transporte retornou JSON `errors` e 403; regra temporária `Query.products` bloqueou operação com outro campo em POST e alias/fragmento em GET, ambas 403; limite temporário 1/61 s retornou 200 e depois 429 com `Retry-After: 54`. A limpeza automática removeu configurações e regra, leitura posterior encontrou zero linhas de política e configuração, e `{ __typename }` voltou a 200. O banco já continha a tabela GraphQL e a coluna `protocol` de métricas antes desta verificação; a origem da instalação não foi comprovada.
+- `setup:di:compile` concluiu. Testes e comandos finais estão em `docs/superpowers/evidence/mss-api-firewall-phase-10.txt`. Gate de homologação ainda aberto: `setup:db:status` indica schema geral desatualizado; `setup:upgrade` normal, Admin autenticado, identidade real de cliente/integração, cache/CDN e batching não foram homologados. Fase 11 exige autorização separada.
+
 ## Fase 9 — histórico de bloqueios REST (27/12/2026)
 
 - Autorizada apenas a Fase 9. Implementação local: tabela de histórico de negativas MSS efetivas, contador horário de detalhes gravados/descartados, cap transacional padrão 1000/h, retenção padrão 30 dias, cron, listing Admin filtrável com ACL própria e alertas deduplicados. Nenhuma mudança da Fase 10 foi iniciada.

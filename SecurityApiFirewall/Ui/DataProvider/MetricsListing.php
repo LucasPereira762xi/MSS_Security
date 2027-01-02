@@ -27,30 +27,34 @@ class MetricsListing extends DataProvider
     {
         $criteria = $this->getSearchCriteria();
         $hours = 24;
+        $protocol = null;
         foreach ($criteria->getFilterGroups() as $group) {
             foreach ($group->getFilters() as $filter) {
                 if ($filter->getField() === 'period' && in_array((int) $filter->getValue(), [24, 168, 720], true)) {
                     $hours = (int) $filter->getValue();
+                } elseif ($filter->getField() === 'protocol' && in_array($filter->getValue(), ['rest', 'graphql'], true)) {
+                    $protocol = (string) $filter->getValue();
                 }
             }
         }
-        $result = ['items' => [], 'totalRecords' => 0, 'hours' => $hours,
+        $result = ['items' => [], 'totalRecords' => 0, 'hours' => $hours, 'protocol' => $protocol,
             'monitoring' => $this->settings->isMonitoringEnabled(),
+            'graphql_enabled' => $this->settings->isGraphQlEnabled(),
             'observe' => $this->settings->isObserve(), 'error' => null];
         try {
             $now = $this->clock->now();
-            $summary = $this->report->summary($hours, $now);
+            $summary = $this->report->summary($hours, $now, $protocol);
             $total = $summary['total'];
             $summary['block_rate'] = $total ? round(100 * $summary['mss_blocked'] / $total, 1) : 0.0;
             $summary['would_rate'] = $total ? round(100 * $summary['would_block'] / $total, 1) : 0.0;
             $summary['last_seen_utc'] = $summary['last_seen_at'] === null ? null
                 : gmdate('Y-m-d H:i:s', $summary['last_seen_at']);
             $result['summary'] = $summary;
-            $result['totalRecords'] = $this->report->endpointCount($hours, $now);
+            $result['totalRecords'] = $this->report->endpointCount($hours, $now, $protocol);
             $page = max(1, $criteria->getCurrentPage() ?: 1);
             $size = max(1, min(100, $criteria->getPageSize() ?: 20));
-            foreach ($this->report->topEndpoints($hours, $now, $page, $size) as $row) {
-                $row['entity_id'] = hash('sha256', $row['route_template'] . "\0" . $row['http_method']);
+            foreach ($this->report->topEndpoints($hours, $now, $page, $size, $protocol) as $row) {
+                $row['entity_id'] = hash('sha256', $row['protocol'] . "\0" . $row['route_template'] . "\0" . $row['http_method']);
                 $row['last_seen_utc'] = gmdate('Y-m-d H:i:s', $row['last_seen_at']);
                 $result['items'][] = $row;
             }

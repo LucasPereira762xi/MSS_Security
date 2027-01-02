@@ -20,7 +20,7 @@ class Index extends Action implements HttpGetActionInterface
     {
         $page = $this->pageFactory->create();
         $page->setActiveMenu('MSS_SecurityApiFirewall::metrics');
-        $page->getConfig()->getTitle()->prepend(__('API Firewall / REST Metrics'));
+        $page->getConfig()->getTitle()->prepend(__('API Firewall / Metrics'));
         return $page;
     }
 }

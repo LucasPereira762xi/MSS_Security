@@ -15,10 +15,14 @@
             <filterSelect name="period" provider="${ $.parentName }">
                 <settings><options class="MSS\SecurityApiFirewall\Ui\Options\MetricsPeriod"/><caption translate="true">Last 24 hours</caption><label translate="true">Period</label><dataScope>period</dataScope></settings>
             </filterSelect>
+            <filterSelect name="protocol" provider="${ $.parentName }">
+                <settings><options class="MSS\SecurityApiFirewall\Ui\Options\Protocol"/><caption translate="true">All protocols</caption><label translate="true">Protocol</label><dataScope>protocol</dataScope></settings>
+            </filterSelect>
         </filters>
         <paging name="listing_paging" sortOrder="30"/>
     </listingToolbar>
     <columns name="mss_api_firewall_metrics_columns">
+        <column name="protocol"><settings><label translate="true">Protocol</label><sortable>false</sortable></settings></column>
         <column name="route_template"><settings><label translate="true">Route template</label><sortable>false</sortable></settings></column>
         <column name="http_method"><settings><label translate="true">Method</label><sortable>false</sortable></settings></column>
         <column name="requests"><settings><label translate="true">Requests</label><sortable>false</sortable></settings></column>

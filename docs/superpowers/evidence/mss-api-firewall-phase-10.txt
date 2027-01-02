@@ -1,0 +1,22 @@
+Fase 10 — verificação local em 02/01/2027, Docker isolado
+
+Estado inicial: main continha código e testes GraphQL locais não commitados. Criada branch feat/api-firewall-graphql-phase-10 preservando essas alterações. Progresso anterior documentava Fase 9; não havia registro de execução concluída da Fase 10.
+
+TDD desta execução:
+- GraphQlGuardTest::testGlobalGuestDenyCoversTypenameOnlyOperation: RED, snapshot() chamado quando a política global guest deveria negar; GREEN após antecipar a regra global.
+- GraphQlRequestReaderTest::testEmptyJsonObjectKeepsNativeMissingQueryHandling: RED, InvalidArgumentException de batching para {}; GREEN após distinguir objeto JSON de array JSON.
+
+Banco/configuração local: MSS_Security e MSS_SecurityApiFirewall habilitados. A tabela mss_api_firewall_graphql_policy e a coluna protocol de mss_api_firewall_metric_hour já existiam; origem da instalação não comprovada. A tabela GraphQL tinha zero regras antes e depois dos testes. setup:db:status informou "Declarative Schema is not up to date"; setup:upgrade não executado.
+
+Descoberta real: Catalog::fields() no bootstrap Magento retornou 87 campos raiz Query/Mutation. setup:di:compile concluiu "Generated code and dependency injection configuration successfully."
+
+Verificação final após as correções: Unit filho 126 testes/308 assertions, Integration filho 24/210, Unit pai 63/177, Integration pai 2/17 com 1 skipped preexistente. Os 116 arquivos PHP do filho passaram em php -l. Sete XMLs afetados (DI GraphQL, schema, config, ACL, menu, system e layout GraphQL) passaram no XSD Magento com resolução URN; a primeira tentativa sem registrador de entidades falhou por não resolver um XSD incluído, e a validação correta passou. git diff --check não apontou espaços inválidos.
+
+HTTP pela rede interna Docker, host da instalação stage-saas.tezus.net.br, sem expor tokens:
+- Controles desligados: POST { __typename } => 200, data.__typename=Query.
+- GraphQL enabled=1, deny_transport=1 temporários: POST { __typename } => 403, JSON errors.message=Forbidden.
+- Regra temporária Query.products is_enabled=0: POST com products e __typename => 403; GET com products sob alias e fragmento => 403.
+- Regra removida e configuração limpa: policy_rows=0, config_rows=0; POST { __typename } => 200.
+- Rate global temporário 1/61 segundos: primeira chamada => 200; segunda => HTTP/2 429, application/json, Retry-After: 54, errors.message=Too Many Requests. Configuração temporária removida; zero linhas mss_api_firewall/graphql/% em core_config_data.
+
+Limites de prova: HTTP 403 antes do controller implica que esse controller não iniciou resolvers neste caminho, mas não houve instrumentação de um resolver real. Não houve sessão Admin autenticada, cliente/integração GraphQL reais, teste de cache/CDN ou extensão de batching. setup:upgrade global ficou pendente pelo schema geral desatualizado. A Fase 10 não deve ser chamada de homologada.

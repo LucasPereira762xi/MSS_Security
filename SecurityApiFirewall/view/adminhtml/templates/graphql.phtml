@@ -1,0 +1,67 @@
+<?php
+/** @var \MSS\SecurityApiFirewall\Block\Adminhtml\GraphQl $block */
+$canManage = $block->canManage();
+$fields = $block->fields();
+?>
+<section class="mss-shell mss-center" aria-labelledby="mss-graphql-title">
+    <div class="mss-center-head">
+        <span class="mss-kicker">MSS / API Firewall</span>
+        <h2 id="mss-graphql-title"><?= $block->escapeHtml(__('GraphQL root fields')) ?></h2>
+        <p><?= $block->escapeHtml(__('The catalog comes from the active Query and Mutation schema. A denied field blocks the entire operation before any resolver runs.')) ?></p>
+        <p><?= $block->escapeHtml(__('GraphQL enforcement: %1', $block->enabled() ? __('On') : __('Off'))) ?></p>
+        <?php if ($canManage): ?>
+            <a class="action-default" href="<?= $block->escapeUrl($block->getUrl('adminhtml/system_config/edit', ['section' => 'mss_api_firewall'])) ?>"><?= $block->escapeHtml(__('Global GraphQL controls')) ?></a>
+        <?php endif; ?>
+    </div>
+    <form method="get" action="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/graphql/index')) ?>">
+        <label for="mss-graphql-filter"><?= $block->escapeHtml(__('Find root field')) ?></label>
+        <input id="mss-graphql-filter" name="field" type="search" value="<?= $block->escapeHtmlAttr((string) $block->getRequest()->getParam('field', '')) ?>">
+        <button type="submit" class="action-default"><?= $block->escapeHtml(__('Filter')) ?></button>
+    </form>
+    <?php if (!$fields): ?>
+        <p><?= $block->escapeHtml(__('No matching root fields in the active schema.')) ?></p>
+    <?php endif; ?>
+    <?php foreach ($fields as $field): ?>
+        <?php $policy = $block->policy($field); ?>
+        <section class="admin__fieldset" aria-label="<?= $block->escapeHtmlAttr($field) ?>">
+            <h3><?= $block->escapeHtml($field) ?></h3>
+            <p><?= $block->escapeHtml(__('Field access: %1', ($policy['is_enabled'] ?? true) ? __('Allowed') : __('Denied'))) ?></p>
+            <?php if ($canManage): ?>
+                <form method="post" action="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/graphql/save')) ?>">
+                    <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->formKey()) ?>">
+                    <input type="hidden" name="field" value="<?= $block->escapeHtmlAttr($field) ?>">
+                    <label><?= $block->escapeHtml(__('Field enabled')) ?>
+                        <select name="is_enabled"><option value="1" <?= ($policy['is_enabled'] ?? true) ? 'selected' : '' ?>><?= $block->escapeHtml(__('Yes')) ?></option><option value="0" <?= ($policy['is_enabled'] ?? true) ? '' : 'selected' ?>><?= $block->escapeHtml(__('No')) ?></option></select>
+                    </label>
+                    <label><?= $block->escapeHtml(__('Deny guest')) ?>
+                        <select name="deny_guest"><option value="0" <?= empty($policy['deny_guest']) ? 'selected' : '' ?>><?= $block->escapeHtml(__('No')) ?></option><option value="1" <?= empty($policy['deny_guest']) ? '' : 'selected' ?>><?= $block->escapeHtml(__('Yes')) ?></option></select>
+                    </label>
+                    <label><?= $block->escapeHtml(__('IP allowlist (CIDR, optional)')) ?>
+                        <input name="networks" type="text" maxlength="4096" value="<?= $block->escapeHtmlAttr(implode(', ', $policy['networks'] ?? [])) ?>">
+                    </label>
+                    <label><?= $block->escapeHtml(__('Integration mode')) ?>
+                        <select name="integration_mode"><option value="any" <?= ($policy['integration_mode'] ?? 'any') === 'any' ? 'selected' : '' ?>><?= $block->escapeHtml(__('Any active integration')) ?></option><option value="allowlist" <?= ($policy['integration_mode'] ?? 'any') === 'allowlist' ? 'selected' : '' ?>><?= $block->escapeHtml(__('Allowlist')) ?></option></select>
+                    </label>
+                    <label><?= $block->escapeHtml(__('Allowed integration IDs (comma-separated)')) ?>
+                        <input name="integration_ids" type="text" maxlength="2048" value="<?= $block->escapeHtmlAttr(implode(', ', $policy['integration_ids'] ?? [])) ?>">
+                    </label>
+                    <label><?= $block->escapeHtml(__('Integration only')) ?>
+                        <select name="integration_only"><option value="0" <?= empty($policy['integration_only']) ? 'selected' : '' ?>><?= $block->escapeHtml(__('No')) ?></option><option value="1" <?= empty($policy['integration_only']) ? '' : 'selected' ?>><?= $block->escapeHtml(__('Yes')) ?></option></select>
+                    </label>
+                    <label><?= $block->escapeHtml(__('Requests per window (0 disables)')) ?>
+                        <input name="max_requests" type="number" min="0" max="100000" value="<?= $block->escapeHtmlAttr((string) ($policy['max_requests'] ?? 0)) ?>">
+                    </label>
+                    <label><?= $block->escapeHtml(__('Window seconds (0 disables)')) ?>
+                        <input name="window_seconds" type="number" min="0" max="86400" value="<?= $block->escapeHtmlAttr((string) ($policy['window_seconds'] ?? 0)) ?>">
+                    </label>
+                    <button type="submit" class="action-default primary"><?= $block->escapeHtml(__('Save field policy')) ?></button>
+                </form>
+            <?php endif; ?>
+        </section>
+    <?php endforeach; ?>
+    <nav aria-label="<?= $block->escapeHtmlAttr(__('GraphQL field pages')) ?>">
+        <?php for ($page = 1; $page <= $block->pageCount(); ++$page): ?>
+            <a href="<?= $block->escapeUrl($block->getUrl('mss_api_firewall/graphql/index', ['p' => $page, 'field' => (string) $block->getRequest()->getParam('field', '')])) ?>" <?= $page === $block->page() ? 'aria-current="page"' : '' ?>><?= $block->escapeHtml((string) $page) ?></a>
+        <?php endfor; ?>
+    </nav>
+</section>

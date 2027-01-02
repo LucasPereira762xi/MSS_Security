@@ -14,7 +14,7 @@ class Recorder
     }
 
     public function record(string $template, string $method, string $actor, string $result,
-        int $durationMs, int $now): void
+        int $durationMs, int $now, string $protocol = 'rest'): void
     {
         $template = $this->safeTemplate($template);
         $method = in_array($method, ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], true) ? $method : '_other';
@@ -23,17 +23,19 @@ class Recorder
             ? $result : 'native_failure';
         $hour = intdiv(max(0, $now), 3600) * 3600;
         $durationMs = max(0, min($durationMs, 3600000));
-        $key = hash('sha256', $hour . '|' . $template . '|' . $method . '|' . $actor . '|' . $result);
+        $protocol = $protocol === 'graphql' ? 'graphql' : 'rest';
+        $key = hash('sha256', ($protocol === 'graphql' ? 'graphql|' : '')
+            . $hour . '|' . $template . '|' . $method . '|' . $actor . '|' . $result);
         $db = $this->resource->getConnection();
         $table = $db->quoteIdentifier($this->resource->getTableName(self::TABLE));
         $db->query("INSERT INTO $table (metric_key, hour_start, route_template, http_method, actor_type,
-            result_type, request_count, latency_total_ms, latency_samples, last_seen_at)
-            VALUES (?, ?, ?, ?, ?, ?, 1, ?, 1, ?)
+            result_type, request_count, latency_total_ms, latency_samples, last_seen_at, protocol)
+            VALUES (?, ?, ?, ?, ?, ?, 1, ?, 1, ?, ?)
             ON DUPLICATE KEY UPDATE request_count = request_count + 1,
                 latency_total_ms = latency_total_ms + VALUES(latency_total_ms),
                 latency_samples = latency_samples + 1,
                 last_seen_at = GREATEST(last_seen_at, VALUES(last_seen_at))",
-            [$key, $hour, $template, $method, $actor, $result, $durationMs, $now]);
+            [$key, $hour, $template, $method, $actor, $result, $durationMs, $now, $protocol]);
     }
 
     public function purge(int $before, int $limit = 1000): int

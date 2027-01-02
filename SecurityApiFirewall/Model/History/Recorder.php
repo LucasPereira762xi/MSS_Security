@@ -54,7 +54,8 @@ class Recorder
                 [$actorType, $actorId] = $this->actor($context);
                 $db->insert($historyTable, [
                     'created_at' => gmdate('Y-m-d H:i:s', $now),
-                    'protocol' => $context->protocol() === 'rest' ? 'rest' : '_unknown',
+                    'protocol' => in_array($context->protocol(), ['rest', 'graphql'], true)
+                        ? $context->protocol() : '_unknown',
                     'route_template' => $template,
                     'http_method' => $method,
                     'store_id' => $this->storeId(),
@@ -133,7 +134,11 @@ class Recorder
     private function safeReason(string $reason): string
     {
         return in_array($reason, ['endpoint_disabled', 'method_disabled', 'guest_denied',
-            'ip_not_allowed', 'integration_denied', 'rate_limit_exceeded'], true) ? $reason : 'other_mss_deny';
+            'ip_not_allowed', 'integration_denied', 'rate_limit_exceeded',
+            'graphql_transport_disabled', 'graphql_introspection_disabled', 'graphql_depth_exceeded',
+            'graphql_nodes_exceeded', 'graphql_field_disabled', 'graphql_guest_denied',
+            'graphql_ip_not_allowed', 'graphql_integration_denied', 'graphql_query_too_large',
+            'graphql_batch_unsupported', 'graphql_invalid_operation'], true) ? $reason : 'other_mss_deny';
     }
 
     private function safeIp(?string $ip): ?string

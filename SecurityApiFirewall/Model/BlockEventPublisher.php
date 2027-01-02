@@ -24,7 +24,7 @@ class BlockEventPublisher
             }
             $this->cache->save('1', $key, [], 60);
             return $this->publisher->publishEvent('MSS_SecurityApiFirewall', 'api.request.blocked',
-                'REST request blocked by API firewall', 'warning',
+                ($context->protocol() === 'graphql' ? 'GraphQL' : 'REST') . ' request blocked by API firewall', 'warning',
                 ['request_path' => $context->template(), 'request_method' => $context->method(),
                     'metadata' => ['reason' => $reason]]);
         } catch (\Throwable $exception) {

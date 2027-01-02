@@ -6,5 +6,8 @@
             <resource id="MSS_SecurityApiFirewall::manage" title="Manage API Endpoint Policy" sortOrder="20"/>
         </resource>
         <resource id="MSS_SecurityApiFirewall::history" title="View Blocked API Requests" sortOrder="60"/>
+        <resource id="MSS_SecurityApiFirewall::graphql_view" title="View GraphQL Firewall" sortOrder="70">
+            <resource id="MSS_SecurityApiFirewall::graphql_manage" title="Manage GraphQL Firewall" sortOrder="10"/>
+        </resource>
     </resource></resource></resources></acl>
 </config>

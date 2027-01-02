@@ -35,6 +35,19 @@ class BlockedHistoryTest extends TestCase
         });
     }
 
+    public function testGraphQlBlockStoresOnlyNormalizedFieldAndProtocol(): void
+    {
+        $this->withTables(function ($db, string $history, string $hour, Recorder $recorder): void {
+            $recorder->record(new RequestContext('graphql', '/graphql/Query.products', 'POST', false,
+                true, '192.0.2.4', 'secret=not-stored'), new Decision(false, 'graphql_field_disabled', 403), null);
+            $row = $db->fetchRow($db->select()->from($history));
+            self::assertSame('graphql', $row['protocol']);
+            self::assertSame('/graphql/Query.products', $row['route_template']);
+            self::assertSame('graphql_field_disabled', $row['reason']);
+            self::assertStringNotContainsString('secret', json_encode($row));
+        });
+    }
+
     public function testHistoryVolumeCapReportsDroppedDetails(): void
     {
         $this->withTables(function ($db, string $history, string $hour, Recorder $recorder,

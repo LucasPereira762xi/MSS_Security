@@ -1,6 +1,6 @@
 # MSS_SecurityApiFirewall
 
-Módulo filho do `MSS_Security` para inventário REST e políticas de habilitação por endpoint e método. O veto REST ocorre antes do serviço, sem alterar autenticação e ACL nativas nem GraphQL. A instalação inicia com enforcement desligado.
+Módulo filho do `MSS_Security` para inventário e políticas REST e GraphQL. Os vetos ocorrem antes dos serviços ou resolvers, preservando autenticação e ACL nativas. A instalação inicia com enforcement desligado.
 
 ## Instalação
 
@@ -89,6 +89,16 @@ O limite global padrão é 1000 detalhes por hora UTC (configurável de 1 a 1000
 A página **API Firewall / Blocked Requests** usa listing Magento paginado, com filtros por data, rota, método, protocolo e motivo e ACL própria `MSS_SecurityApiFirewall::history`. Colunas de texto usam escaping do componente UI. A retenção padrão é 30 dias (configurável de 1 a 365); cron horário limpa no máximo 10 lotes de 1000 registros, e preserva o contador da hora parcial no limite. A UI e a gravação só devem ser usadas depois de instalar as duas tabelas. O switch de enforcement não é ligado pela instalação.
 
 **Validação local:** as suítes de unidade e integração, o XSD nativo do Magento e a compilação DI passaram. Integração com tabelas temporárias confirmou gravação, ID de evento nulo ou presente, contador de descarte, retenção, sanitização e data provider Admin com linhas reais. As duas tabelas foram provisionadas somente no Docker isolado, alinhadas ao schema declarativo, e o dry-run final mostrou apenas uma alteração pendente do módulo Swissup. Um GET REST real produziu 403, histórico e vínculo com `api.request.blocked`; após reversão, retornou 200 com switch `0`. O provider Admin leu a linha persistida. `setup:upgrade` geral não foi executado devido à pendência alheia. Ainda faltam navegação Admin autenticada, captura visual e instalação limpa para fechar a homologação.
+
+## GraphQL (Fase 10, implementação em validação)
+
+O controle GraphQL é independente do switch REST e começa desligado em `mss_api_firewall/graphql/enabled`. Quando ligado, um plugin na área `graphql` inspeciona a operação antes de executar o controller. O catálogo da tela **API Firewall / GraphQL** vem dos campos raiz `Query` e `Mutation` do schema efetivo; regras usam `Query.campo` ou `Mutation.campo`, nunca alias, nome de operação, argumentos ou texto da query. Qualquer campo negado veta toda a operação. `__typename` não é um campo configurável. Introspecção (`__schema`, `__type`) tem controle global separado, inicialmente desligado.
+
+A configuração global permite negar o transporte inteiro ou visitantes e ativar limites opcionais de bytes, profundidade, campos expandidos e chamadas por janela. Cada campo pode ter bloqueio, negativa guest, allowlist de IP, allowlist de integrações, exigência de integração e limite próprio. IP considera apenas peer e proxies explicitamente confiáveis; identidade autenticada vem do contexto GraphQL Magento. Os limites de taxa usam janela fixa e os contadores InnoDB compartilhados da Fase 7. Veto responde em JSON com `errors`, HTTP 403 ou 429 e `Retry-After` no 429. O histórico grava negativas efetivas com protocolo `graphql`; a métrica horária usa protocolo separado, sem query, variáveis, payload, alias ou URL concreta.
+
+O inspetor aceita GET e POST. Alias e fragmentos são expandidos; ciclos, múltiplas operações sem seleção nativa e lotes JSON são rejeitados quando o controle está ligado. O parser preserva erros nativos de sintaxe e corpos JSON inválidos. A profundidade é o número máximo de campos aninhados e a contagem de nós soma campos após expansão dos fragmentos, incluindo repetições. Há teto interno de 10.000 campos percorridos. Cache/CDN que responde antes do Magento não passa por este plugin; batching de extensões e outros transportes exigem teste específico.
+
+**Estado de validação:** o Docker local respondeu 403 para veto de transporte e de `Query.products` em POST e GET com alias/fragmento; com regra removida, `{ __typename }` voltou a 200. Limite global de 1 chamada/61 segundos retornou 200 seguido de 429 com `Retry-After`. As regras e configurações temporárias foram removidas. Compilação DI e testes unitários/de integração passaram; consulte `../docs/superpowers/evidence/mss-api-firewall-phase-10.txt`. Permanecem pendentes `setup:upgrade` normal, navegação Admin autenticada, matriz HTTP com cliente/integração reais e cache/batching da instalação. Não ative controles GraphQL em loja real antes dessa homologação.
 
 ## Verificação
 

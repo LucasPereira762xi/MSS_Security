@@ -2,7 +2,8 @@
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
     <menu>
         <add id="MSS_SecurityApiFirewall::endpoints" title="API Firewall / Endpoints" module="MSS_SecurityApiFirewall" sortOrder="40" parent="MSS_Security::mss_security_menu" action="mss_api_firewall/endpoint/index" resource="MSS_SecurityApiFirewall::view" translate="title"/>
-        <add id="MSS_SecurityApiFirewall::metrics" title="API Firewall / REST Metrics" module="MSS_SecurityApiFirewall" sortOrder="41" parent="MSS_Security::mss_security_menu" action="mss_api_firewall/metrics/index" resource="MSS_SecurityApiFirewall::view" translate="title"/>
+        <add id="MSS_SecurityApiFirewall::metrics" title="API Firewall / Metrics" module="MSS_SecurityApiFirewall" sortOrder="41" parent="MSS_Security::mss_security_menu" action="mss_api_firewall/metrics/index" resource="MSS_SecurityApiFirewall::view" translate="title"/>
         <add id="MSS_SecurityApiFirewall::history" title="API Firewall / Blocked Requests" module="MSS_SecurityApiFirewall" sortOrder="42" parent="MSS_Security::mss_security_menu" action="mss_api_firewall/history/index" resource="MSS_SecurityApiFirewall::history" translate="title"/>
+        <add id="MSS_SecurityApiFirewall::graphql" title="API Firewall / GraphQL" module="MSS_SecurityApiFirewall" sortOrder="43" parent="MSS_Security::mss_security_menu" action="mss_api_firewall/graphql/index" resource="MSS_SecurityApiFirewall::graphql_view" translate="title"/>
     </menu>
 </config>
